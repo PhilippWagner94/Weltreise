@@ -7,12 +7,14 @@ import MehrPage from './features/mehr/MehrPage';
 import ReiseDetailPage from './features/reisen/ReiseDetailPage';
 import ReisePage from './features/reisen/ReisePage';
 import ReisenPage from './features/reisen/ReisenPage';
+import StatistikPage from './features/statistik/StatistikPage';
 import { setzeEinstellungen, useEinstellungen } from './store/store';
 import { starteAutoSync, tageBisAblauf, useSync } from './store/sync';
 
 const TABS = [
   { to: '/', ico: '🌍', label: 'Karte', end: true },
   { to: '/reisen', ico: '🧳', label: 'Reisen', end: false },
+  { to: '/statistik', ico: '📊', label: 'Statistik', end: false },
   { to: '/mehr', ico: '⚙️', label: 'Mehr', end: false },
 ];
 
@@ -49,6 +51,7 @@ export default function App() {
           <Route path="/reise/neu" element={<ReisePage />} />
           <Route path="/reise/:id" element={<ReiseDetailPage />} />
           <Route path="/reise/:id/bearbeiten" element={<ReisePage />} />
+          <Route path="/statistik" element={<StatistikPage />} />
           <Route path="/mehr" element={<MehrPage />} />
           <Route path="*" element={<KartePage />} />
         </Routes>

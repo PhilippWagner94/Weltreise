@@ -3,12 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { Button, Empty, List, Row, Sheet } from '../../components/ui';
 import { NAME } from '../../core/typen';
 import { landName } from '../../data/laender';
-import { KATEGORIEN, laenderInfos, zaehle, type Kategorie } from '../../lib/kategorien';
+import { ANSICHTEN, laenderInfos, zaehle, type Ansicht } from '../../lib/kategorien';
 import { sichtbareReisen, useDaten } from '../../store/store';
 import { reiseUntertitel } from '../reisen/anzeige';
 import { Weltkarte } from './Weltkarte';
-
-const ALLE = new Set<Kategorie>(KATEGORIEN.map((k) => k.id));
 
 export default function KartePage() {
   const daten = useDaten();
@@ -16,15 +14,9 @@ export default function KartePage() {
   const reisen = useMemo(() => sichtbareReisen(daten), [daten]);
   const infos = useMemo(() => laenderInfos(reisen), [reisen]);
   const zahlen = zaehle(infos);
-  const [sichtbar, setSichtbar] = useState<Set<Kategorie>>(ALLE);
+  const [ansicht, setAnsicht] = useState<Ansicht>('alle');
   const [land, setLand] = useState<string | null>(null);
 
-  const umschalten = (k: Kategorie) => {
-    const neu = new Set(sichtbar);
-    if (neu.has(k)) neu.delete(k);
-    else neu.add(k);
-    setSichtbar(neu.size ? neu : ALLE);
-  };
 
   const info = land ? infos.get(land) : undefined;
   const landReisen = info ? reisen.filter((r) => info.reisen.includes(r.id)) : [];
@@ -32,7 +24,7 @@ export default function KartePage() {
   return (
     <>
     <div className="karte-seite">
-      <Weltkarte infos={infos} sichtbar={sichtbar} onLand={setLand} />
+      <Weltkarte infos={infos} ansicht={ansicht} onLand={setLand} />
       <div className="karte-kopf">
         <div className="zaehler" aria-label="Anzahl Länder">
           <div>
@@ -53,10 +45,17 @@ export default function KartePage() {
           </div>
         </div>
         <div className="legende">
-          {KATEGORIEN.map((k) => (
-            <button key={k.id} className={sichtbar.has(k.id) ? '' : 'aus'} onClick={() => umschalten(k.id)}>
-              <i style={{ background: k.farbe }} />
-              {k.label}
+          {ANSICHTEN.map((a) => (
+            <button
+              key={a.id}
+              className={ansicht === a.id ? 'an' : ansicht === 'alle' ? '' : 'aus'}
+              aria-pressed={ansicht === a.id}
+              onClick={() => setAnsicht(ansicht === a.id ? 'alle' : a.id)}
+            >
+              {a.farben.map((f) => (
+                <i key={f} style={{ background: f }} />
+              ))}
+              {a.label}
             </button>
           ))}
         </div>

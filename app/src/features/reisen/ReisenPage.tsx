@@ -6,7 +6,7 @@ import { reiseLaender } from '../../lib/kategorien';
 import { sichtbareReisen, useDaten } from '../../store/store';
 import { reiseUntertitel } from './anzeige';
 
-type Filter = 'alle' | 'zusammen' | 'franzi' | 'philipp' | 'geplant';
+type Filter = 'alle' | 'zusammen' | 'geplant' | 'individuell' | 'franzi' | 'philipp';
 
 export default function ReisenPage() {
   const daten = useDaten();
@@ -21,6 +21,7 @@ export default function ReisenPage() {
       if (filter === 'geplant' && r.status !== 'geplant') return false;
       if (filter !== 'geplant' && filter !== 'alle' && r.status !== 'war') return false;
       if (filter === 'zusammen' && !beide) return false;
+      if (filter === 'individuell' && beide) return false;
       if ((filter === 'franzi' || filter === 'philipp') && (beide || !r.personen.includes(filter))) return false;
       if (q && !normalisiere([r.titel, ...reiseLaender(r).map(landName)].join(' ')).includes(q)) return false;
       return true;
@@ -42,9 +43,10 @@ export default function ReisenPage() {
         optionen={[
           { value: 'alle', label: 'Alle' },
           { value: 'zusammen', label: 'Zusammen' },
+          { value: 'geplant', label: 'Geplant' },
+          { value: 'individuell', label: 'Individuell' },
           { value: 'franzi', label: 'Nur Franzi' },
           { value: 'philipp', label: 'Nur Philipp' },
-          { value: 'geplant', label: 'Geplant' },
         ]}
       />
       <div className="field" style={{ marginTop: 10 }}>

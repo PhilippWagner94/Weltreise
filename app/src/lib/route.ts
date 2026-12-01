@@ -1,4 +1,5 @@
 import type { Station, Verkehrsmittel } from '../core/typen';
+import { seeroute, type Seewege } from './seewege';
 
 export const VERKEHRSMITTEL: { id: Verkehrsmittel; icon: string; label: string }[] = [
   { id: 'flug', icon: '✈️', label: 'Flug' },
@@ -65,8 +66,18 @@ export interface Abschnitt {
   km: number;
 }
 
-/** Abschnitte der Route: Flug und Schiff als Bogen, sonst gerade Linie. */
-export function abschnitte(stationen: Station[]): Abschnitt[] {
+export const PER_SCHIFF: Verkehrsmittel[] = ['schiff', 'faehre'];
+
+/** Braucht die Route das Seewegenetz? */
+export function brauchtSeewege(stationen: Station[]): boolean {
+  return routenOrte(stationen).some((s, i) => i > 0 && PER_SCHIFF.includes(s.anreise!));
+}
+
+/**
+ * Abschnitte der Route: Schiff/Fähre über das Seewegenetz (wenn geladen), Flug und lange Strecken als Bogen,
+ * sonst gerade Linie.
+ */
+export function abschnitte(stationen: Station[], seewege?: Seewege | null): Abschnitt[] {
   const orte = routenOrte(stationen);
   const aus: Abschnitt[] = [];
   for (let i = 1; i < orte.length; i++) {
@@ -75,6 +86,13 @@ export function abschnitte(stationen: Station[]): Abschnitt[] {
     const a: [number, number] = [von.ort.lng!, von.ort.lat!];
     const b: [number, number] = [nach.ort.lng!, nach.ort.lat!];
     const km = entfernungKm(a, b);
+    if (seewege && PER_SCHIFF.includes(nach.anreise!) && km > 15) {
+      const see = seeroute(seewege, a, b);
+      if (see) {
+        aus.push({ von, nach, mittel: nach.anreise, koordinaten: see.koordinaten, km: see.km });
+        continue;
+      }
+    }
     const gebogen = nach.anreise === 'flug' || km > 300;
     aus.push({ von, nach, mittel: nach.anreise, koordinaten: gebogen ? bogen(a, b) : [a, b], km });
   }

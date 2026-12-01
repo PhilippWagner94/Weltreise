@@ -484,10 +484,8 @@ select {
 }
 .legende {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 2px;
 }
 .legende::-webkit-scrollbar {
   display: none;
@@ -499,7 +497,7 @@ select {
   gap: 6px;
   border: 0;
   border-radius: 999px;
-  padding: 7px 11px;
+  padding: 6px 10px;
   font-size: 13px;
   background: color-mix(in srgb, var(--card) 92%, transparent);
   color: var(--text);
@@ -507,7 +505,15 @@ select {
   min-height: 34px;
 }
 .legende button.aus {
-  opacity: 0.45;
+  opacity: 0.55;
+}
+.legende button.an {
+  background: var(--text);
+  color: var(--card);
+}
+.legende i + i {
+  margin-left: -9px;
+  box-shadow: 0 0 0 1.5px var(--card);
 }
 .legende i,
 .punkt {
@@ -713,4 +719,152 @@ button.link {
 }
 .ortwahl-unten .field {
   margin: 0;
+}
+
+/* Statistik */
+.held {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 6px 0 10px;
+}
+.held-zahl {
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.anteil {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.anteil > div {
+  height: 100%;
+  border-radius: 999px;
+}
+.kacheln {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0 4px;
+}
+.kachel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kachel b {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.kachel-label,
+.kontinent-wer span,
+.tt-zeile {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+.kachel-label i,
+.kontinent-wer i,
+.tt-zeile i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.punkt {
+  width: 9px;
+  height: 9px;
+  vertical-align: middle;
+}
+.countdown {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, #f59f00 16%, var(--card));
+  border: 1px solid color-mix(in srgb, #f59f00 45%, var(--line));
+  color: var(--text);
+  text-decoration: none;
+}
+.countdown-zahl {
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.diagramm {
+  position: relative;
+  width: 100%;
+  touch-action: pan-y;
+}
+.diagramm svg {
+  display: block;
+  user-select: none;
+}
+.diagramm .raster {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.diagramm .achse {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.diagramm .endwert {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.diagramm .fadenkreuz {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.tooltip {
+  position: absolute;
+  top: 4px;
+  min-width: 140px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  font-size: 13px;
+  pointer-events: none;
+}
+.tt-zeile span {
+  margin-left: auto;
+  padding-left: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fussnote {
+  margin: 4px 0 0;
+}
+.kontinente {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kontinent-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+.kontinent-wer {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+  color: var(--muted);
 }

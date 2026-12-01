@@ -6,6 +6,7 @@ import { reiseLaender } from '../../lib/kategorien';
 import { abschnitte, routenOrte, vmIcon } from '../../lib/route';
 import { useDaten } from '../../store/store';
 import { RoutenKarte } from '../karte/RoutenKarte';
+import { useSeewege } from '../karte/useSeewege';
 import { werText, zeitText } from './anzeige';
 import { stationZeit } from './Stationen';
 
@@ -15,6 +16,8 @@ export default function ReiseDetailPage() {
   const nav = useNavigate();
   const daten = useDaten();
   const reise = useMemo(() => daten.reisen.find((r) => r.id === id && !r.geloescht), [daten, id]);
+  const seewege = useSeewege(reise?.stationen ?? []);
+  const teile = useMemo(() => (reise ? abschnitte(reise.stationen, seewege) : []), [reise, seewege]);
 
   if (!reise) {
     return (
@@ -25,7 +28,6 @@ export default function ReiseDetailPage() {
   }
 
   const orte = routenOrte(reise.stationen);
-  const teile = abschnitte(reise.stationen);
   const km = Math.round(teile.reduce((s, t) => s + t.km, 0));
   const laender = reiseLaender(reise).map(landName);
 
@@ -40,7 +42,7 @@ export default function ReiseDetailPage() {
       }
     >
       <div className="routen-rahmen">
-        <RoutenKarte reise={reise} />
+        <RoutenKarte reise={reise} teile={teile} />
       </div>
       <p className="muted" style={{ marginBottom: 4 }}>
         {[reise.status === 'geplant' ? 'Geplant' : '', zeitText(reise), werText(reise)].filter(Boolean).join(' · ')}

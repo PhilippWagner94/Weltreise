@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Reise } from '../../core/typen';
 import { land as findeLand } from '../../data/laender';
 import { FARBE } from '../../lib/kategorien';
-import { abschnitte, rahmen, routenOrte } from '../../lib/route';
+import { rahmen, routenOrte, type Abschnitt } from '../../lib/route';
 import { reiseLaender } from '../../lib/kategorien';
 import { laenderEbenen, ladeStil, neueKarte } from './stil';
 
@@ -14,7 +14,7 @@ function farbe(r: Reise): string {
 }
 
 /** Karte einer einzelnen Reise: Länder eingefärbt, Orte nummeriert, Route als Linien bzw. Bögen. */
-export function RoutenKarte({ reise, hoehe = 320 }: { reise: Reise; hoehe?: number }) {
+export function RoutenKarte({ reise, teile, hoehe = 320 }: { reise: Reise; teile: Abschnitt[]; hoehe?: number }) {
   const box = useRef<HTMLDivElement>(null);
   const karte = useRef<maplibregl.Map | null>(null);
   const marker = useRef<maplibregl.Marker[]>([]);
@@ -67,7 +67,6 @@ export function RoutenKarte({ reise, hoehe = 320 }: { reise: Reise; hoehe?: numb
     m.setPaintProperty('laender-flaeche', 'fill-color', ausdruck);
     m.setPaintProperty('laender-flaeche', 'fill-opacity', 0.35);
 
-    const teile = abschnitte(reise.stationen);
     (m.getSource('route') as maplibregl.GeoJSONSource).setData({
       type: 'FeatureCollection',
       features: teile.map((t) => ({
@@ -103,7 +102,7 @@ export function RoutenKarte({ reise, hoehe = 320 }: { reise: Reise; hoehe?: numb
       if (klein) m.jumpTo({ center: [(r[0][0] + r[1][0]) / 2, (r[0][1] + r[1][1]) / 2], zoom: orte.length ? 9 : 4 });
       else m.fitBounds(r, { padding: 48, maxZoom: orte.length ? 11 : 5, duration: 0 });
     }
-  }, [bereit, reise]);
+  }, [bereit, reise, teile]);
 
   return <div ref={box} className="routen-karte" style={{ height: hoehe }} />;
 }

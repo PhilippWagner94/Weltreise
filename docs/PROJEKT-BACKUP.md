@@ -12,6 +12,15 @@ Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Ka
 
 ## Versionen
 
+### 0.3.0 (01.12.2026) – Filter, Schiffsrouten, Statistik
+**Neu**
+- Kartenfilter als Auswahl (Tippen = nur diese Ansicht, nochmal Tippen = alle), Reihenfolge Zusammen · Geplant · Individuell · Nur Franzi · Nur Philipp, alle Chips sichtbar (umbrechend). „Individuell“ = wo jemand ohne den anderen war (violett = beide jeweils allein). Gleiche Reihenfolge in der Reisen-Liste.
+- Schiff und Fähre folgen dem Eurostat-Seewegenetz (`public/geo/seewege.json`, 150 KB, wird nur bei Bedarf geladen, A*-Suche in `lib/seewege.ts`). Flüsse wie Rhein und Donau gehören zum Netz. Ohne Weg: Bogen wie bisher.
+- Tab **Statistik**: Länder und Prozent der Staaten (196 laut Natural Earth, inkl. Kosovo und Taiwan), Kacheln je Person, Countdown zur nächsten Reise, Linie „Länder im Lauf der Zeit“, Säulen „Neue Länder pro Jahr“ (beide mit Tooltip), Kontinente, Reisen, Rekorde (stärkstes Jahr, erstes gemeinsames Land, meiste Länder auf einer Reise, längste Route, Strecke gesamt, Anteil Weltbevölkerung, Schnittmenge, Extrempunkte, offene Kontinente)
+- `laender.json`: neues Feld `staat`, Inselstaaten im offenen Meer nach UN-Region (Malediven → Asien, Mauritius → Afrika)
+- 49 Tests
+
+
 ### 0.2.0 (01.12.2026) – Reiseverlauf und Phase 2 (GitHub-Abgleich)
 **Neu**
 - Reise-Detailseite mit **Routenkarte**: Länder der Reise eingefärbt, Orte nummeriert, Flüge als Großkreisbogen, Schiff/Fähre/Fußweg gestrichelt, Entfernungen pro Abschnitt und gesamt
@@ -37,7 +46,7 @@ Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Ka
 - Mehr: Ich bin, Datei teilen (Teilen-Menü, sonst Download), Datei einlesen mit Zusammenführen und Rückmeldung
 - Logik mit Tests (18): Kategorien, Zusammenführen, Sync-Datei, Länder-Suche, Umwandlung der alten Länderliste
 
-**Nächste Phasen** (Stand 0.2.0): 3 Reisepläne (vor 05.02.2027) · 4 Regionen-Ansicht und Orte-Ansicht auf der Weltkarte · 5 Statistik · 6 Wünsche/Packliste/Budget · 7 Tagebuch/Lieblingsorte
+**Nächste Phasen** (Stand 0.3.0): 3 Reisepläne (vor 05.02.2027) · 4 Regionen-Ansicht und Orte-Ansicht auf der Weltkarte · 5 Statistik ✓ (0.3.0), offen: Zeitregler auf der Karte, Jahresrückblick · 6 Wünsche/Packliste/Budget · 7 Tagebuch/Lieblingsorte
 
 ## Konventionen
 - Fachlogik in `src/lib/` als reine Funktionen mit `*.test.ts`, Oberfläche dünn in `src/features/<bereich>/`

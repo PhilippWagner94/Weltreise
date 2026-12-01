@@ -179,7 +179,7 @@ export default function MehrPage() {
         <Row title="Version" right={__APP_VERSION__} />
       </List>
       <p className="muted small">
-        Kartendaten © OpenStreetMap-Mitwirkende, Kacheln von OpenFreeMap · Ländergrenzen: Natural Earth. Alle Reisedaten
+        Kartendaten © OpenStreetMap-Mitwirkende, Kacheln von OpenFreeMap · Ländergrenzen und Orte: Natural Earth · Online-Ortssuche: Photon (komoot) · Seewege: Eurostat (EUPL). Alle Reisedaten
         bleiben auf diesem Gerät und in eurem privaten Abgleich.
       </p>
       {toast}

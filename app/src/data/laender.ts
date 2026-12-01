@@ -12,6 +12,8 @@ export interface Land {
   klein: boolean;
   alias?: string[];
   iso2?: string;
+  /** souveräner Staat (Basis für Prozentangaben) */
+  staat: boolean;
 }
 
 export const LAENDER: Land[] = roh as Land[];

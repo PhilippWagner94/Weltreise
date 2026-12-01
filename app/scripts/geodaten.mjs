@@ -2,6 +2,8 @@
 // Quelle: Natural Earth 1:10m Admin-0 und Populated Places (gemeinfrei), https://www.naturalearthdata.com
 // Ergebnis: public/geo/laender.geojson (vereinfachte Flächen), src/data/laender.json (Liste)
 //           und public/geo/orte.json (rund 7.300 Orte mit deutschen Namen für die Offline-Suche)
+// Seewege: Eurostat-Seewegenetz „marnet“ (EUPL 1.2, über das npm-Paket searoute-js, MIT)
+//           → public/geo/seewege.json als kompakter Graph für Schiffsrouten
 //
 // Aufruf: npm run geodaten  (lädt die Rohdaten einmal nach scripts/.cache)
 
@@ -28,6 +30,13 @@ async function lade(datei) {
 }
 const roh = await lade('ne_10m_admin_0_countries.geojson');
 const rohOrte = await lade('ne_10m_populated_places.geojson');
+const rohSee = path.join(cache, 'marnet_densified.json');
+if (!fs.existsSync(rohSee)) {
+  console.log('Lade Seewege (searoute-js) …');
+  const r = await fetch('https://unpkg.com/searoute-js@0.1.0/data/marnet_densified.json');
+  if (!r.ok) throw new Error(`Download fehlgeschlagen: ${r.status}`);
+  fs.writeFileSync(rohSee, Buffer.from(await r.arrayBuffer()));
+}
 
 /** Eindeutiger Ländercode: ISO 3166-1 alpha-3, sonst der Natural-Earth-Code (z. B. Kosovo = KOS). */
 function code(p) {
@@ -53,6 +62,9 @@ const NAMEN = {
   UMI: 'Kleinere Amerikanische Überseeinseln',
 };
 
+// Staaten, die Natural Earth wegen ihrer Überseegebiete als „Country“ oder „Disputed“ führt
+const STAATEN_EXTRA = ['AUS', 'CHN', 'DNK', 'FIN', 'FRA', 'GBR', 'NLD', 'NZL', 'USA', 'ISR', 'KOS'];
+
 // Gebiete ohne eigenen Reisebezug, die nur Lücken auf der Karte füllen
 const WEGLASSEN = new Set(['Indeterminate', 'Lease']);
 
@@ -77,11 +89,14 @@ for (const f of geo.features) {
     liste.set(id, {
       id,
       name,
-      kontinent: KONTINENT[p.CONTINENT] ?? p.CONTINENT,
+      // Inselstaaten im offenen Meer (Malediven, Mauritius …) nach UN-Region zuordnen
+      kontinent: KONTINENT[p.CONTINENT === 'Seven seas (open ocean)' ? p.REGION_UN : p.CONTINENT] ?? 'Ozeanien',
       lng: Math.round(p.LABEL_X * 100) / 100,
       lat: Math.round(p.LABEL_Y * 100) / 100,
       einwohner: p.POP_EST,
       iso2: [p.ISO_A2, p.ISO_A2_EH].find((c) => c && c !== '-99'),
+      // „Staat“ für Prozentangaben: souveräne Staaten (ohne Überseegebiete), dazu Israel, Kosovo, Taiwan
+      staat: p.TYPE === 'Sovereign country' || STAATEN_EXTRA.includes(p.ADM0_A3),
       klein: false,
       haupt: istHaupt,
       ...(name !== neName ? { alias: [neName] } : {}),
@@ -155,6 +170,38 @@ if (fehler.length) {
   process.exit(1);
 }
 
+// Seewege-Graph: Knoten (lng, lat) und Kanten (Knotenpaare). Punkte auf ±180° werden zu einem Knoten,
+// damit Routen über die Datumsgrenze möglich sind.
+const see = JSON.parse(fs.readFileSync(rohSee, 'utf8'));
+const knoten = new Map();
+const kn = [];
+const kanten = new Set();
+const knotenId = ([lng, lat]) => {
+  const x = Math.abs(Math.abs(lng) - 180) < 1e-6 ? 180 : Math.round(lng * 1e3) / 1e3;
+  const y = Math.round(lat * 1e3) / 1e3;
+  const k = `${x},${y}`;
+  if (!knoten.has(k)) {
+    knoten.set(k, kn.length / 2);
+    kn.push(x, y);
+  }
+  return knoten.get(k);
+};
+for (const f of see.features) {
+  const linien = f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [f.geometry.coordinates];
+  for (const l of linien) {
+    for (let i = 1; i < l.length; i++) {
+      const a = knotenId(l[i - 1]);
+      const b = knotenId(l[i]);
+      if (a !== b) kanten.add(a < b ? `${a},${b}` : `${b},${a}`);
+    }
+  }
+}
+const seewege = { n: kn, e: [...kanten].flatMap((k) => k.split(',').map(Number)) };
+if (kn.length / 2 < 5000) {
+  console.error(`zu wenige Seewege-Knoten: ${kn.length / 2}`);
+  process.exit(1);
+}
+
 const sortiert = [...liste.values()]
   .map(({ haupt, ...rest }) => rest)
   .sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -165,8 +212,11 @@ fs.writeFileSync(path.join(appDir, 'public/geo/laender.geojson'), geojson);
 fs.writeFileSync(path.join(appDir, 'src/data/laender.json'), JSON.stringify(sortiert, null, 0));
 const orteJson = JSON.stringify(orte);
 fs.writeFileSync(path.join(appDir, 'public/geo/orte.json'), orteJson);
+const seeJson = JSON.stringify(seewege);
+fs.writeFileSync(path.join(appDir, 'public/geo/seewege.json'), seeJson);
 console.log(
   `laender.geojson: ${(geojson.length / 1024).toFixed(0)} KB, ${ergebnis.features.length} Flächen · ` +
     `laender.json: ${sortiert.length} Länder, davon ${sortiert.filter((l) => l.klein).length} klein · ` +
-    `orte.json: ${orte.length} Orte, ${(orteJson.length / 1024).toFixed(0)} KB`,
+    `orte.json: ${orte.length} Orte, ${(orteJson.length / 1024).toFixed(0)} KB · ` +
+    `seewege.json: ${kn.length / 2} Knoten, ${seewege.e.length / 2} Kanten, ${(seeJson.length / 1024).toFixed(0)} KB`,
 );

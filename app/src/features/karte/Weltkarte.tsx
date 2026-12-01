@@ -2,25 +2,29 @@ import type maplibregl from 'maplibre-gl';
 import type { ExpressionSpecification, GeoJSONSourceSpecification } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { LAENDER } from '../../data/laender';
-import { FARBE, type Kategorie, type LandInfo } from '../../lib/kategorien';
+import { farbeFuer, type Ansicht, type LandInfo } from '../../lib/kategorien';
 import { laenderEbenen, ladeStil, neueKarte } from './stil';
 
-function farbAusdruck(infos: Map<string, LandInfo>, sichtbar: Set<Kategorie>): ExpressionSpecification | string {
+function farbAusdruck(infos: Map<string, LandInfo>, ansicht: Ansicht): ExpressionSpecification | string {
   const paare: string[] = [];
-  for (const [id, i] of infos) if (sichtbar.has(i.kategorie)) paare.push(id, FARBE[i.kategorie]);
+  for (const [id, i] of infos) {
+    const f = farbeFuer(i, ansicht);
+    if (f) paare.push(id, f);
+  }
   if (!paare.length) return 'rgba(0,0,0,0)';
   return ['match', ['get', 'id'], ...paare, 'rgba(0,0,0,0)'] as unknown as ExpressionSpecification;
 }
 
-function kleineLaenderDaten(infos: Map<string, LandInfo>, sichtbar: Set<Kategorie>): GeoJSONSourceSpecification['data'] {
+function kleineLaenderDaten(infos: Map<string, LandInfo>, ansicht: Ansicht): GeoJSONSourceSpecification['data'] {
   return {
     type: 'FeatureCollection',
     features: LAENDER.filter((l) => l.klein)
       .map((l) => ({ l, i: infos.get(l.id) }))
-      .filter(({ i }) => i && sichtbar.has(i.kategorie))
-      .map(({ l, i }) => ({
+      .map(({ l, i }) => ({ l, farbe: i ? farbeFuer(i, ansicht) : null }))
+      .filter(({ farbe }) => farbe)
+      .map(({ l, farbe }) => ({
         type: 'Feature',
-        properties: { id: l.id, farbe: FARBE[i!.kategorie] },
+        properties: { id: l.id, farbe },
         geometry: { type: 'Point', coordinates: [l.lng, l.lat] },
       })),
   };
@@ -28,11 +32,11 @@ function kleineLaenderDaten(infos: Map<string, LandInfo>, sichtbar: Set<Kategori
 
 export function Weltkarte({
   infos,
-  sichtbar,
+  ansicht,
   onLand,
 }: {
   infos: Map<string, LandInfo>;
-  sichtbar: Set<Kategorie>;
+  ansicht: Ansicht;
   onLand: (id: string) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -91,9 +95,9 @@ export function Weltkarte({
   useEffect(() => {
     const m = karte.current;
     if (!bereit || !m) return;
-    m.setPaintProperty('laender-flaeche', 'fill-color', farbAusdruck(infos, sichtbar));
-    (m.getSource('klein') as maplibregl.GeoJSONSource).setData(kleineLaenderDaten(infos, sichtbar));
-  }, [bereit, infos, sichtbar]);
+    m.setPaintProperty('laender-flaeche', 'fill-color', farbAusdruck(infos, ansicht));
+    (m.getSource('klein') as maplibregl.GeoJSONSource).setData(kleineLaenderDaten(infos, ansicht));
+  }, [bereit, infos, ansicht]);
 
   return (
     <>

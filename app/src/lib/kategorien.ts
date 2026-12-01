@@ -111,3 +111,42 @@ export function zaehle(infos: Map<string, LandInfo>) {
   }
   return { zusammen, franzi, philipp, geplant };
 }
+
+/** Ansichten der Weltkarte (Filter-Chips). Eine ist aktiv, „alle“ ist der Normalzustand. */
+export type Ansicht = 'alle' | 'zusammen' | 'geplant' | 'individuell' | 'franzi' | 'philipp';
+
+export const ANSICHTEN: { id: Exclude<Ansicht, 'alle'>; label: string; farben: string[] }[] = [
+  { id: 'zusammen', label: 'Zusammen', farben: [FARBE.zusammen] },
+  { id: 'geplant', label: 'Geplant', farben: [FARBE.geplant] },
+  { id: 'individuell', label: 'Individuell', farben: [FARBE.franzi, FARBE.beide, FARBE.philipp] },
+  { id: 'franzi', label: 'Nur Franzi', farben: [FARBE.franzi] },
+  { id: 'philipp', label: 'Nur Philipp', farben: [FARBE.philipp] },
+];
+
+/**
+ * Farbe eines Landes in einer Ansicht, oder null (nicht eingefärbt).
+ * - individuell: wo jemand ohne den anderen war (violett = beide jeweils allein), auch wenn ihr später zusammen dort wart
+ * - nur Franzi / nur Philipp: der andere war nie dort, weder allein noch zusammen
+ * - geplant: alle Länder geplanter Reisen, auch schon besuchte
+ */
+export function farbeFuer(i: LandInfo, ansicht: Ansicht): string | null {
+  switch (ansicht) {
+    case 'alle':
+      return FARBE[i.kategorie];
+    case 'zusammen':
+      return i.besucht.zusammen ? FARBE.zusammen : null;
+    case 'geplant':
+      return i.geplant ? FARBE.geplant : null;
+    case 'individuell':
+      return i.besucht.franzi && i.besucht.philipp
+        ? FARBE.beide
+        : i.besucht.franzi
+          ? FARBE.franzi
+          : i.besucht.philipp
+            ? FARBE.philipp
+            : null;
+    case 'franzi':
+    case 'philipp':
+      return i.kategorie === ansicht ? FARBE[ansicht] : null;
+  }
+}

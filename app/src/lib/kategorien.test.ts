@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { laenderInfos, zaehle } from './kategorien';
+import { FARBE, farbeFuer, laenderInfos, zaehle } from './kategorien';
 import { reise } from './test-hilfe';
 
 describe('laenderInfos', () => {
@@ -61,5 +61,35 @@ describe('laenderInfos', () => {
       reise({ laender: ['PRT'], status: 'geplant' }),
     ]);
     expect(zaehle(m)).toEqual({ zusammen: 1, franzi: 2, philipp: 1, geplant: 1 });
+  });
+});
+
+describe('farbeFuer (Kartenansichten)', () => {
+  const m = laenderInfos([
+    reise({ laender: ['DEU'], personen: ['franzi'] }),
+    reise({ laender: ['DEU'], personen: ['philipp'] }),
+    reise({ laender: ['DEU', 'OMN'], personen: ['franzi', 'philipp'] }),
+    reise({ laender: ['EGY'], personen: ['franzi'] }),
+    reise({ laender: ['EGY'], personen: ['philipp'] }),
+    reise({ laender: ['JPN'], status: 'geplant' }),
+    reise({ laender: ['OMN'], status: 'geplant' }),
+    reise({ laender: ['USA'], personen: ['franzi'] }),
+    reise({ laender: ['NOR'], personen: ['philipp'] }),
+  ]);
+  const zeige = (a: Parameters<typeof farbeFuer>[1]) =>
+    [...m].filter(([, i]) => farbeFuer(i, a)).map(([id]) => id).sort();
+
+  it('jede Ansicht zeigt die erwarteten Länder', () => {
+    expect(zeige('alle')).toEqual(['DEU', 'EGY', 'JPN', 'NOR', 'OMN', 'USA']);
+    expect(zeige('zusammen')).toEqual(['DEU', 'OMN']);
+    expect(zeige('geplant')).toEqual(['JPN', 'OMN']);
+    expect(zeige('individuell')).toEqual(['DEU', 'EGY', 'NOR', 'USA']);
+    expect(zeige('franzi')).toEqual(['USA']);
+    expect(zeige('philipp')).toEqual(['NOR']);
+  });
+
+  it('individuell: violett, wenn beide jeweils allein dort waren', () => {
+    expect(farbeFuer(m.get('EGY')!, 'individuell')).toBe(FARBE.beide);
+    expect(farbeFuer(m.get('USA')!, 'individuell')).toBe(FARBE.franzi);
   });
 });
