@@ -929,12 +929,49 @@ h3.unter {
 }
 .haken {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   align-items: flex-start;
-  padding: 9px 4px;
+  padding: 7px 4px;
   border-bottom: 1px solid var(--line);
   font-size: 15px;
+}
+.haken-label {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
   cursor: pointer;
+  padding: 2px 0;
+}
+.haken-stift {
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 17px;
+  width: 36px;
+  height: 32px;
+}
+.haken-edit,
+.haken-neu {
+  align-items: center;
+}
+.haken-edit input,
+.haken-neu input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+}
+.haken-neu input {
+  border-style: dashed;
+}
+button.link.rot {
+  color: #c92a2a;
 }
 .haken input {
   width: 22px;
@@ -943,11 +980,11 @@ h3.unter {
   margin: 0;
   accent-color: var(--primary);
 }
-.haken.erledigt > span {
+.haken.erledigt .haken-label > span {
   color: var(--muted);
   text-decoration: line-through;
 }
-.haken.erledigt > span .small {
+.haken.erledigt .haken-label > span .small {
   text-decoration: none;
 }
 .kosten-summe {
@@ -1060,4 +1097,123 @@ h3.unter {
   display: flex;
   gap: 10px;
   align-items: flex-start;
+}
+.ablauf-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.ablauf-edit-zeile {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ablauf-edit-zeiten {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ablauf-edit-zeiten input[type='time'],
+.ablauf-edit-text {
+  font-size: 16px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  min-width: 0;
+}
+.ablauf-edit-zeiten .ca {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  margin-left: auto;
+}
+.ablauf-edit-knoepfe {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ablauf-edit-knoepfe > button:not(.chip-btn) {
+  width: 38px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+}
+.ablauf-edit-knoepfe > button:disabled {
+  opacity: 0.3;
+}
+.karte-werkzeuge {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.umschalter {
+  display: flex;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  border-radius: 999px;
+  padding: 3px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.15);
+}
+.umschalter button,
+.werkzeug {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  min-height: 30px;
+}
+.werkzeug {
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.15);
+  min-height: 36px;
+}
+.umschalter button.an,
+.werkzeug.an {
+  background: var(--text);
+  color: var(--card);
+}
+.zeitregler {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--card);
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.25);
+}
+.zeitregler-knopf {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--primary);
+  color: #fff;
+  font-size: 15px;
+}
+.zeitregler-mitte {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.zeitregler-mitte b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.zeitregler-mitte input {
+  width: 100%;
+  accent-color: var(--primary);
+  height: 28px;
 }

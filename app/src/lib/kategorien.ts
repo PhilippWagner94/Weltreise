@@ -150,3 +150,35 @@ export function farbeFuer(i: LandInfo, ansicht: Ansicht): string | null {
       return i.kategorie === ansicht ? FARBE[ansicht] : null;
   }
 }
+
+/** Passt eine Reise zur Kartenansicht? (für die Orte-Ansicht, gleiche Logik wie bei den Ländern) */
+export function reisePasst(r: Reise, ansicht: Ansicht): boolean {
+  const beide = r.personen.includes('franzi') && r.personen.includes('philipp');
+  switch (ansicht) {
+    case 'alle':
+      return true;
+    case 'zusammen':
+      return r.status === 'war' && beide;
+    case 'geplant':
+      return r.status === 'geplant';
+    case 'individuell':
+      return r.status === 'war' && !beide;
+    case 'franzi':
+    case 'philipp':
+      return r.status === 'war' && !beide && r.personen.includes(ansicht);
+  }
+}
+
+/** Farbe einer Reise (Punkte und Linien in der Orte-Ansicht). */
+export function reiseFarbe(r: Reise): string {
+  if (r.status === 'geplant') return FARBE.geplant;
+  if (r.personen.includes('franzi') && r.personen.includes('philipp')) return FARBE.zusammen;
+  return r.personen.includes('franzi') ? FARBE.franzi : FARBE.philipp;
+}
+
+/** Jahresspanne für den Zeitregler (erste Reise mit Jahr bis heute). */
+export function jahresSpanne(reisen: Reise[], jetzt = new Date()): [number, number] | null {
+  const jahre = reisen.filter((r) => !r.geloescht && r.status === 'war').map(reiseJahr).filter((j): j is number => j !== undefined);
+  if (!jahre.length) return null;
+  return [Math.min(...jahre), Math.max(jetzt.getFullYear(), ...jahre)];
+}

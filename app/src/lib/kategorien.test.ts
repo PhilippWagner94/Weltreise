@@ -93,3 +93,23 @@ describe('farbeFuer (Kartenansichten)', () => {
     expect(farbeFuer(m.get('USA')!, 'individuell')).toBe(FARBE.franzi);
   });
 });
+
+describe('Orte-Ansicht und Zeitregler', () => {
+  it('reisePasst folgt den Kartenansichten', async () => {
+    const { reisePasst } = await import('./kategorien');
+    const z = reise({ personen: ['franzi', 'philipp'] });
+    const f = reise({ personen: ['franzi'] });
+    const g = reise({ status: 'geplant' });
+    const zeige = (a: Parameters<typeof reisePasst>[1]) => [z, f, g].filter((r) => reisePasst(r, a)).map((r) => r.id);
+    expect(zeige('zusammen')).toEqual([z.id]);
+    expect(zeige('individuell')).toEqual([f.id]);
+    expect(zeige('franzi')).toEqual([f.id]);
+    expect(zeige('philipp')).toEqual([]);
+    expect(zeige('geplant')).toEqual([g.id]);
+  });
+  it('jahresSpanne', async () => {
+    const { jahresSpanne } = await import('./kategorien');
+    expect(jahresSpanne([reise({ jahr: 1996 }), reise({ von: '2019-05-01' }), reise({ status: 'geplant', jahr: 2030 })], new Date('2026-12-01'))).toEqual([1996, 2026]);
+    expect(jahresSpanne([])).toBeNull();
+  });
+});

@@ -17,12 +17,22 @@ export function uhrzeit(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+/** Liegezeit als Text: Uhrzeiten plus Zusatz („08:00–16:00 · Tender“). Enthält der Zusatz die Zeiten schon, nur der Zusatz. */
 export function zeitfensterText(t: PlanTag): string {
   const z = t.zeitfenster;
   if (!z) return '';
-  if (z.text) return z.text;
-  if (z.von && z.bis) return `${z.von}–${z.bis}`;
-  return z.von ?? z.bis ?? '';
+  const zeiten = z.von && z.bis ? `${z.von}–${z.bis}` : (z.von ?? z.bis ?? '');
+  if (!z.text) return zeiten;
+  if ((z.von && z.text.includes(z.von)) || (z.bis && z.text.includes(z.bis)) || !zeiten) return z.text;
+  return `${zeiten} · ${z.text}`;
+}
+
+/** Zusatz ohne die vorangestellten Uhrzeiten (für das Bearbeiten-Formular). */
+export function zeitfensterZusatz(t: PlanTag): string {
+  const z = t.zeitfenster;
+  if (!z?.text) return '';
+  const zeiten = z.von && z.bis ? `${z.von}–${z.bis}` : '';
+  return zeiten && z.text.startsWith(zeiten) ? z.text.slice(zeiten.length).replace(/^\s*·\s*/, '') : z.text;
 }
 
 export function punktZeit(p: Programmpunkt): string {
@@ -31,6 +41,11 @@ export function punktZeit(p: Programmpunkt): string {
 }
 
 // ---------- Offene Punkte ----------
+
+/** Punkte ohne Grabsteine. */
+export function sichtbar(items: CheckItem[] = []): CheckItem[] {
+  return items.filter((c) => !c.geloescht);
+}
 
 export type Bereich = { art: 'tag'; tagId: string } | { art: 'vorbereitung' } | { art: 'packliste' };
 
@@ -43,13 +58,13 @@ export interface OffenerPunkt {
 
 export function offenePunkte(r: Reise): OffenerPunkt[] {
   const aus: OffenerPunkt[] = [];
-  for (const item of r.plan?.vorbereitung ?? []) if (!item.erledigt) aus.push({ bereich: { art: 'vorbereitung' }, item, wo: 'Vorbereitung' });
+  for (const item of sichtbar(r.plan?.vorbereitung)) if (!item.erledigt) aus.push({ bereich: { art: 'vorbereitung' }, item, wo: 'Vorbereitung' });
   for (const t of r.plan?.tage ?? []) {
-    for (const item of t.checkliste) {
+    for (const item of sichtbar(t.checkliste)) {
       if (!item.erledigt) aus.push({ bereich: { art: 'tag', tagId: t.id }, item, wo: `${tagLabel(t.datum)} ${t.ort?.name ?? t.titel ?? ''}`.trim() });
     }
   }
-  for (const item of r.packliste) if (!item.erledigt) aus.push({ bereich: { art: 'packliste' }, item, wo: 'Packliste' });
+  for (const item of sichtbar(r.packliste)) if (!item.erledigt) aus.push({ bereich: { art: 'packliste' }, item, wo: 'Packliste' });
   return aus;
 }
 
@@ -58,14 +73,33 @@ export function offeneBuchungen(r: Reise): PlanTag[] {
   return (r.plan?.tage ?? []).filter((t) => t.buchung && (t.buchung.status === 'angefragt' || t.buchung.status === 'offen'));
 }
 
+/** Ändert die Liste eines Bereichs (Tag, Vorbereitung oder Packliste). */
+export function aendereListe(r: Reise, bereich: Bereich, f: (liste: CheckItem[]) => CheckItem[]): Reise {
+  if (bereich.art === 'packliste') return { ...r, packliste: f(r.packliste) };
+  const plan = r.plan ?? { tage: [] };
+  if (bereich.art === 'vorbereitung') return { ...r, plan: { ...plan, vorbereitung: f(plan.vorbereitung ?? []) } };
+  return { ...r, plan: { ...plan, tage: plan.tage.map((t) => (t.id === bereich.tagId ? { ...t, checkliste: f(t.checkliste) } : t)) } };
+}
+
 /** Setzt einen Checklisten-Punkt (mit Zeitstempel, damit der Abgleich ihn einzeln zusammenführt). */
 export function setzeHaken(r: Reise, bereich: Bereich, itemId: string, erledigt: boolean, wer: Person, jetzt = new Date()): Reise {
-  const setze = (liste: CheckItem[]) =>
-    liste.map((c) => (c.id === itemId ? { ...c, erledigt, erledigtVon: erledigt ? wer : undefined, geaendert: jetzt.toISOString() } : c));
-  if (bereich.art === 'packliste') return { ...r, packliste: setze(r.packliste) };
-  if (!r.plan) return r;
-  if (bereich.art === 'vorbereitung') return { ...r, plan: { ...r.plan, vorbereitung: setze(r.plan.vorbereitung ?? []) } };
-  return { ...r, plan: { ...r.plan, tage: r.plan.tage.map((t) => (t.id === bereich.tagId ? { ...t, checkliste: setze(t.checkliste) } : t)) } };
+  return aendereListe(r, bereich, (liste) =>
+    liste.map((c) => (c.id === itemId ? { ...c, erledigt, erledigtVon: erledigt ? wer : undefined, geaendert: jetzt.toISOString() } : c)),
+  );
+}
+
+/** Neuer Punkt, in der App ergänzt. */
+export function punktHinzufuegen(r: Reise, bereich: Bereich, id: string, text: string, jetzt = new Date()): Reise {
+  return aendereListe(r, bereich, (liste) => [...liste, { id, text, eigen: true, geaendert: jetzt.toISOString() }]);
+}
+
+/** Text ändern oder löschen (Löschen als Grabstein). */
+export function punktAendern(r: Reise, bereich: Bereich, itemId: string, text: string | null, jetzt = new Date()): Reise {
+  return aendereListe(r, bereich, (liste) =>
+    liste.map((c) =>
+      c.id !== itemId ? c : text === null ? { ...c, geloescht: true as const, geaendert: jetzt.toISOString() } : { ...c, text, geaendert: jetzt.toISOString() },
+    ),
+  );
 }
 
 // ---------- Kosten ----------
@@ -129,7 +163,7 @@ export function heute(reisen: Reise[], jetzt = new Date()): HeuteInfo | undefine
     if (i < 0) continue;
     const t = r.plan.tage[i];
     const naechster = t.ablauf.find((p) => (p.bis ?? p.von ?? '99:99') >= zeit);
-    return { reise: r, tag: t, naechster, morgen: r.plan.tage[i + 1], offen: t.checkliste.filter((c) => !c.erledigt).length };
+    return { reise: r, tag: t, naechster, morgen: r.plan.tage[i + 1], offen: sichtbar(t.checkliste).filter((c) => !c.erledigt).length };
   }
   return undefined;
 }

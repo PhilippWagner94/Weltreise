@@ -159,8 +159,12 @@ export interface CheckItem {
   text: string;
   erledigt?: boolean;
   erledigtVon?: Person;
-  /** ISO-Zeitpunkt der letzten Änderung dieses Punkts (Abhaken wird einzeln abgeglichen) */
+  /** ISO-Zeitpunkt der letzten Änderung dieses Punkts (Punkte werden einzeln abgeglichen) */
   geaendert?: string;
+  /** in der App ergänzt: bleibt erhalten, wenn eine neue Fassung des Plans eingelesen wird */
+  eigen?: boolean;
+  /** gelöscht (bleibt als Grabstein, damit der Abgleich ihn nicht zurückholt) */
+  geloescht?: true;
 }
 
 export interface Betrag {

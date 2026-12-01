@@ -31,7 +31,15 @@ export default function TagPage() {
   const b = t.buchung;
 
   return (
-    <Page title={`${tagLabel(t.datum)} ${t.ort?.name ?? (t.art === 'seetag' ? 'Seetag' : '')}`} zurueck={`/reise/${reise.id}`}>
+    <Page
+      title={`${tagLabel(t.datum)} ${t.ort?.name ?? (t.art === 'seetag' ? 'Seetag' : '')}`}
+      zurueck={`/reise/${reise.id}`}
+      aktion={
+        <button onClick={() => nav(`/reise/${reise.id}/tag/${t.id}/bearbeiten`)} aria-label="Tag bearbeiten">
+          ✎
+        </button>
+      }
+    >
       <div className="tag-kopf">
         <span className="tag-icon">{ART_ICON[t.art]}</span>
         <div>
@@ -75,12 +83,8 @@ export default function TagPage() {
         </>
       ) : null}
 
-      {t.checkliste.length ? (
-        <>
-          <Section title="Woran wir denken sollten" />
-          <HakenListe reiseId={reise.id} bereich={{ art: 'tag', tagId: t.id }} items={t.checkliste} />
-        </>
-      ) : null}
+      <Section title="Woran wir denken sollten" />
+      <HakenListe reiseId={reise.id} bereich={{ art: 'tag', tagId: t.id }} items={t.checkliste} />
 
       {t.kosten ? (
         <>

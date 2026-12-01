@@ -2,7 +2,9 @@ import type maplibregl from 'maplibre-gl';
 import type { ExpressionSpecification, GeoJSONSourceSpecification } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { LAENDER } from '../../data/laender';
-import { farbeFuer, type Ansicht, type LandInfo } from '../../lib/kategorien';
+import type { Reise } from '../../core/typen';
+import { farbeFuer, reiseFarbe, type Ansicht, type LandInfo } from '../../lib/kategorien';
+import { abschnitte, routenOrte } from '../../lib/route';
 import { laenderEbenen, ladeStil, neueKarte } from './stil';
 
 function farbAusdruck(infos: Map<string, LandInfo>, ansicht: Ansicht): ExpressionSpecification | string {
@@ -30,14 +32,47 @@ function kleineLaenderDaten(infos: Map<string, LandInfo>, ansicht: Ansicht): Geo
   };
 }
 
+export type KartenModus = 'laender' | 'orte';
+
+/** Orte und Routen aller sichtbaren Reisen (Orte-Ansicht). */
+function orteDaten(reisen: Reise[]): { punkte: GeoJSONSourceSpecification['data']; linien: GeoJSONSourceSpecification['data'] } {
+  type Feature = { type: 'Feature'; properties: Record<string, string>; geometry: { type: 'Point' | 'LineString'; coordinates: unknown } };
+  const punkte: Feature[] = [];
+  const linien: Feature[] = [];
+  for (const r of reisen) {
+    const farbe = reiseFarbe(r);
+    for (const s of routenOrte(r.stationen)) {
+      punkte.push({
+        type: 'Feature',
+        properties: { reiseId: r.id, name: s.ort.name, farbe },
+        geometry: { type: 'Point', coordinates: [s.ort.lng!, s.ort.lat!] },
+      });
+    }
+    for (const a of abschnitte(r.stationen)) {
+      linien.push({ type: 'Feature', properties: { farbe }, geometry: { type: 'LineString', coordinates: a.koordinaten } });
+    }
+  }
+  return {
+    punkte: { type: 'FeatureCollection', features: punkte } as GeoJSONSourceSpecification['data'],
+    linien: { type: 'FeatureCollection', features: linien } as GeoJSONSourceSpecification['data'],
+  };
+}
+
 export function Weltkarte({
   infos,
   ansicht,
+  modus = 'laender',
+  reisen = [],
   onLand,
+  onOrt,
 }: {
   infos: Map<string, LandInfo>;
   ansicht: Ansicht;
+  modus?: KartenModus;
+  /** Reisen für die Orte-Ansicht (schon gefiltert) */
+  reisen?: Reise[];
   onLand: (id: string) => void;
+  onOrt?: (reiseId: string, name: string) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const karte = useRef<maplibregl.Map | null>(null);
@@ -45,6 +80,8 @@ export function Weltkarte({
   const [offline, setOffline] = useState(false);
   const onLandRef = useRef(onLand);
   onLandRef.current = onLand;
+  const onOrtRef = useRef(onOrt);
+  onOrtRef.current = onOrt;
 
   // Karte einmalig anlegen
   useEffect(() => {
@@ -72,12 +109,47 @@ export function Weltkarte({
           },
         });
 
+        // Orte-Ansicht: Routen und Orte aller Reisen
+        m.addSource('orte-linien', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        m.addLayer({
+          id: 'orte-linie',
+          type: 'line',
+          source: 'orte-linien',
+          layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': ['get', 'farbe'], 'line-width': 1.6, 'line-opacity': 0.7 },
+        });
+        m.addSource('orte', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        m.addLayer({
+          id: 'orte-punkt',
+          type: 'circle',
+          source: 'orte',
+          layout: { visibility: 'none' },
+          paint: {
+            'circle-color': ['get', 'farbe'],
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 3.5, 6, 7, 10, 9],
+            'circle-stroke-color': '#fff',
+            'circle-stroke-width': 1.5,
+          },
+        });
+
         m.on('click', (e) => {
+          // großzügige Trefferfläche für die kleinen Punkte
+          const box: [maplibregl.PointLike, maplibregl.PointLike] = [
+            [e.point.x - 10, e.point.y - 10],
+            [e.point.x + 10, e.point.y + 10],
+          ];
+          const ort = m.getLayer('orte-punkt') && m.getLayoutProperty('orte-punkt', 'visibility') === 'visible'
+            ? m.queryRenderedFeatures(box, { layers: ['orte-punkt'] })[0]
+            : undefined;
+          if (ort && onOrtRef.current) {
+            onOrtRef.current(ort.properties.reiseId as string, ort.properties.name as string);
+            return;
+          }
           const f = m.queryRenderedFeatures(e.point, { layers: ['klein-punkt', 'laender-flaeche'] })[0];
           const id = f?.properties?.id as string | undefined;
           if (id) onLandRef.current(id);
         });
-        for (const layer of ['laender-flaeche', 'klein-punkt']) {
+        for (const layer of ['laender-flaeche', 'klein-punkt', 'orte-punkt']) {
           m.on('mouseenter', layer, () => (m.getCanvas().style.cursor = 'pointer'));
           m.on('mouseleave', layer, () => (m.getCanvas().style.cursor = ''));
         }
@@ -98,6 +170,22 @@ export function Weltkarte({
     m.setPaintProperty('laender-flaeche', 'fill-color', farbAusdruck(infos, ansicht));
     (m.getSource('klein') as maplibregl.GeoJSONSource).setData(kleineLaenderDaten(infos, ansicht));
   }, [bereit, infos, ansicht]);
+
+  // Orte-Ansicht ein-/ausblenden; Länder bleiben blass im Hintergrund
+  useEffect(() => {
+    const m = karte.current;
+    if (!bereit || !m) return;
+    const orte = modus === 'orte';
+    m.setPaintProperty('laender-flaeche', 'fill-opacity', orte ? 0.25 : 0.62);
+    m.setLayoutProperty('klein-punkt', 'visibility', orte ? 'none' : 'visible');
+    m.setLayoutProperty('orte-punkt', 'visibility', orte ? 'visible' : 'none');
+    m.setLayoutProperty('orte-linie', 'visibility', orte ? 'visible' : 'none');
+    if (orte) {
+      const d = orteDaten(reisen);
+      (m.getSource('orte') as maplibregl.GeoJSONSource).setData(d.punkte);
+      (m.getSource('orte-linien') as maplibregl.GeoJSONSource).setData(d.linien);
+    }
+  }, [bereit, modus, reisen]);
 
   return (
     <>

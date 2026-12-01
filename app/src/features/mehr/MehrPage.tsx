@@ -29,6 +29,8 @@ async function teilen(von: Person | undefined): Promise<string> {
   return 'Datei gespeichert.';
 }
 
+const tage = (n: number) => (n === 1 ? '1 Tag' : `${n} Tage`);
+
 function vorWann(iso?: string): string {
   if (!iso) return 'noch nie';
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -200,7 +202,7 @@ export default function MehrPage() {
                     {z.titel}
                     {z.plan && z.plan.neu + z.plan.geaendert + z.plan.entfernt ? (
                       <span className="muted small" style={{ display: 'block' }}>
-                        Plan: {[z.plan.neu && `${z.plan.neu} Tage neu`, z.plan.geaendert && `${z.plan.geaendert} Tage geändert`, z.plan.entfernt && `${z.plan.entfernt} Tage entfernt`].filter(Boolean).join(', ')}
+                        Plan: {[z.plan.neu && `${tage(z.plan.neu)} neu`, z.plan.geaendert && `${tage(z.plan.geaendert)} geändert`, z.plan.entfernt && `${tage(z.plan.entfernt)} entfernt`].filter(Boolean).join(', ')}
                         {z.art === 'geaendert' ? '. Eure Häkchen bleiben erhalten.' : ''}
                       </span>
                     ) : null}

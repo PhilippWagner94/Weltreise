@@ -93,6 +93,7 @@ Die Typen stehen in `app/src/core/typen.ts`, das Einlesen in `app/src/lib/datei.
 
 ## Was beim Einlesen passiert
 
-- Neue Reisen werden angelegt, vorhandene (gleiche `id`) durch die neuere Fassung ersetzt (`geaendert` entscheidet).
-- Abgehakte Punkte bleiben erhalten, solange der Punkt dieselbe `id` behält.
+- Neue Reisen werden angelegt, vorhandene (gleiche `id`) durch die neuere Fassung ersetzt (`geaendert` entscheidet). Dateien mit `"von": "claude"` gelten immer als neueste Fassung.
+- Abgehakte Punkte bleiben erhalten, solange der Punkt dieselbe `id` behält. In der App ergänzte, umbenannte oder gelöschte Punkte bleiben ebenfalls erhalten.
+- Texte und Ablauf eines Tages, die in der App geändert wurden, werden durch die neue Fassung ersetzt. Deshalb Änderungen aus der App (z. B. neue Uhrzeiten) in die nächste Fassung übernehmen.
 - Fehlende Listen (`packliste`, `tagebuch`, `ablauf`, `checkliste`, `lieblingsorte`) ergänzt die App selbst.

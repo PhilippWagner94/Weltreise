@@ -69,3 +69,12 @@ describe('alte Länderliste', () => {
     expect(reisen[1].jahr).toBe(2027);
   });
 });
+
+describe('Plan-Datei von Claude', () => {
+  it('gilt beim Einlesen als neueste Fassung', () => {
+    const text = JSON.stringify({ format: 'weltreise', version: 1, von: 'claude', reisen: [{ id: 'k', geaendert: '2026-01-01T00:00:00.000Z', titel: 'Karibik', status: 'geplant', personen: [], stationen: [] }] });
+    expect(leseDatei(text, new Date('2026-12-05T10:00:00Z')).reisen[0].geaendert).toBe('2026-12-05T10:00:00.000Z');
+    const vomHandy = text.replace('"claude"', '"franzi"');
+    expect(leseDatei(vomHandy).reisen[0].geaendert).toBe('2026-01-01T00:00:00.000Z');
+  });
+});

@@ -38,8 +38,13 @@ function normalisiereReise(r: Reise): Reise {
   };
 }
 
-/** Liest den Text einer Datei und prüft das Format. */
-export function leseDatei(text: string): Zustand {
+/**
+ * Liest den Text einer Datei und prüft das Format.
+ * Eine von Claude erzeugte Plan-Datei (`von: "claude"`) gilt beim Einlesen als neueste Fassung, auch wenn
+ * inzwischen in der App etwas geändert wurde. Eigene Checklisten-Punkte und Häkchen bleiben trotzdem erhalten,
+ * weil sie einzeln abgeglichen werden.
+ */
+export function leseDatei(text: string, jetzt = new Date()): Zustand {
   let d: Partial<WeltreiseDatei>;
   try {
     d = JSON.parse(text);
@@ -53,5 +58,9 @@ export function leseDatei(text: string): Zustand {
   for (const r of reisen) {
     if (!r?.id || !r.geaendert || !r.titel) throw new DateiFehler('Eine Reise in der Datei ist unvollständig (id, geaendert, titel).');
   }
-  return { reisen: reisen.map(normalisiereReise), wuensche };
+  const ausClaude = d.von === 'claude';
+  return {
+    reisen: reisen.map((r) => normalisiereReise(ausClaude ? { ...r, geaendert: jetzt.toISOString() } : r)),
+    wuensche,
+  };
 }

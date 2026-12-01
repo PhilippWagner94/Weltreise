@@ -1,22 +1,48 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Empty, List, Row, Sheet } from '../../components/ui';
 import { NAME } from '../../core/typen';
 import { landName } from '../../data/laender';
-import { ANSICHTEN, laenderInfos, zaehle, type Ansicht } from '../../lib/kategorien';
+import { ANSICHTEN, jahresSpanne, laenderInfos, reiseJahr, reisePasst, zaehle, type Ansicht } from '../../lib/kategorien';
 import { sichtbareReisen, useDaten } from '../../store/store';
 import { reiseUntertitel } from '../reisen/anzeige';
-import { Weltkarte } from './Weltkarte';
+import { Weltkarte, type KartenModus } from './Weltkarte';
 import { HeuteKarte } from '../reiseplan/HeuteKarte';
 
 export default function KartePage() {
   const daten = useDaten();
   const nav = useNavigate();
-  const reisen = useMemo(() => sichtbareReisen(daten), [daten]);
+  const alle = useMemo(() => sichtbareReisen(daten), [daten]);
+  const [ansicht, setAnsicht] = useState<Ansicht>('alle');
+  const [modus, setModus] = useState<KartenModus>('laender');
+  const [land, setLand] = useState<string | null>(null);
+  const [ort, setOrt] = useState<{ reiseId: string; name: string } | null>(null);
+
+  // Zeitreise: nur Reisen bis einschließlich dieses Jahres, ohne geplante
+  const spanne = useMemo(() => jahresSpanne(alle), [alle]);
+  const [bisJahr, setBisJahr] = useState<number | null>(null);
+  const [spielt, setSpielt] = useState(false);
+  useEffect(() => {
+    if (!spielt || bisJahr === null || !spanne) return;
+    if (bisJahr >= spanne[1]) {
+      setSpielt(false);
+      return;
+    }
+    const t = setTimeout(() => setBisJahr(bisJahr + 1), 650);
+    return () => clearTimeout(t);
+  }, [spielt, bisJahr, spanne]);
+
+  const reisen = useMemo(
+    () =>
+      bisJahr === null
+        ? alle
+        : alle.filter((r) => r.status === 'war' && (reiseJahr(r) === undefined || reiseJahr(r)! <= bisJahr)),
+    [alle, bisJahr],
+  );
   const infos = useMemo(() => laenderInfos(reisen), [reisen]);
   const zahlen = zaehle(infos);
-  const [ansicht, setAnsicht] = useState<Ansicht>('alle');
-  const [land, setLand] = useState<string | null>(null);
+  const ortReisen = useMemo(() => reisen.filter((r) => reisePasst(r, ansicht)), [reisen, ansicht]);
+  const ortReise = ort ? alle.find((r) => r.id === ort.reiseId) : undefined;
 
 
   const info = land ? infos.get(land) : undefined;
@@ -25,7 +51,14 @@ export default function KartePage() {
   return (
     <>
     <div className="karte-seite">
-      <Weltkarte infos={infos} ansicht={ansicht} onLand={setLand} />
+      <Weltkarte
+        infos={infos}
+        ansicht={ansicht}
+        modus={modus}
+        reisen={ortReisen}
+        onLand={setLand}
+        onOrt={(reiseId, name) => setOrt({ reiseId, name })}
+      />
       <div className="karte-kopf">
         <div className="zaehler" aria-label="Anzahl Länder">
           <div>
@@ -60,9 +93,60 @@ export default function KartePage() {
             </button>
           ))}
         </div>
+        <div className="karte-werkzeuge">
+          <div className="umschalter" role="group" aria-label="Kartenansicht">
+            <button className={modus === 'laender' ? 'an' : ''} aria-pressed={modus === 'laender'} onClick={() => setModus('laender')}>
+              Länder
+            </button>
+            <button className={modus === 'orte' ? 'an' : ''} aria-pressed={modus === 'orte'} onClick={() => setModus('orte')}>
+              Orte
+            </button>
+          </div>
+          {spanne ? (
+            <button
+              className={`werkzeug ${bisJahr !== null ? 'an' : ''}`}
+              aria-pressed={bisJahr !== null}
+              onClick={() => {
+                setSpielt(false);
+                setBisJahr(bisJahr === null ? spanne[0] : null);
+              }}
+            >
+              ⏳ Zeitreise
+            </button>
+          ) : null}
+        </div>
       </div>
       <div className="karte-unten">
-        <HeuteKarte />
+        {bisJahr !== null && spanne ? (
+          <div className="zeitregler">
+            <button
+              className="zeitregler-knopf"
+              aria-label={spielt ? 'Anhalten' : 'Abspielen'}
+              onClick={() => {
+                if (!spielt && bisJahr >= spanne[1]) setBisJahr(spanne[0]);
+                setSpielt(!spielt);
+              }}
+            >
+              {spielt ? '❚❚' : '▶'}
+            </button>
+            <div className="zeitregler-mitte">
+              <b>{bisJahr}</b>
+              <input
+                type="range"
+                min={spanne[0]}
+                max={spanne[1]}
+                value={bisJahr}
+                aria-label="Jahr"
+                onChange={(e) => {
+                  setSpielt(false);
+                  setBisJahr(Number(e.target.value));
+                }}
+              />
+            </div>
+          </div>
+        ) : (
+          <HeuteKarte />
+        )}
       </div>
       <button className="karte-knopf" aria-label="Reise eintragen" onClick={() => nav('/reise/neu')}>
         +
@@ -97,6 +181,13 @@ export default function KartePage() {
             Reise nach {land ? landName(land) : ''} eintragen
           </Button>
         </div>
+      </Sheet>
+      <Sheet offen={!!ort} onClose={() => setOrt(null)} titel={ort?.name ?? ''}>
+        {ortReise ? (
+          <List>
+            <Row title={ortReise.titel} sub={reiseUntertitel(ortReise)} to={`/reise/${ortReise.id}`} />
+          </List>
+        ) : null}
       </Sheet>
     </>
   );

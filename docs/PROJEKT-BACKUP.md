@@ -12,6 +12,16 @@ Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Ka
 
 ## Versionen
 
+### 0.5.0 (01.12.2026) – Pläne bearbeiten, Orte-Ansicht, Zeitreise
+**Neu**
+- Checklisten (Tag, Vorbereitung, Packliste): Punkte in der App ergänzen (`eigen: true`), umbenennen (✎) und löschen (Grabstein `geloescht`). Pro Punkt gewinnt beim Abgleich die neuere Änderung; eigene Punkte überleben das Einlesen einer neuen Plan-Fassung.
+- Tag bearbeiten (✎ im Tagesplan): Titel, Kurzbeschreibung, Liegezeit (Von/Bis + Zusatz), Ablauf (Zeiten, ca., ❤️ zu zweit, Reihenfolge, löschen, neue Punkte), Buchungsstatus, Anbieter, Hinweis, Beschreibung. Neue Plan-Fassung aus Claude ersetzt Texte und Ablauf eines Tages (Hinweis im Formular).
+- Plan-Dateien von Claude (`von: "claude"`) gelten beim Einlesen immer als neueste Fassung (Zeitstempel = Einlesezeitpunkt). Vergleich in Vorschau und Abgleich ignoriert Zeitstempel.
+- Weltkarte: Umschalter **Länder / Orte** (alle Orte mit Koordinaten als Punkte, Routen als Linien, Farbe je Reise, Filter gelten; Länder blass im Hintergrund; Punkt antippen → Reise) und **⏳ Zeitreise** (Jahresregler mit Abspielen, nur Reisen bis zum Jahr, Reisen ohne Jahr bleiben sichtbar, Zähler passen sich an)
+- Karibik-Plan: Notiz beginnt mit „+2“
+- 63 Tests
+
+
 ### 0.4.0 (01.12.2026) – Phase 3: Reisepläne
 **Neu**
 - Reise mit Plan: Abschnitt „Reiseplan“ mit Tage (Datum, Ort, Liegezeit, Buchungsstatus, offene Punkte), Offen (nicht feste Buchungen und alle offenen Haken, gruppiert), Kosten (pro Person und zu viert in Euro, Schätzung oder fest gebucht), Infos (Hinweis, Vorbereitung, Packliste, Gut zu wissen, Backup-Pläne), Link zum Claude-Dokument
@@ -59,7 +69,7 @@ Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Ka
 - Mehr: Ich bin, Datei teilen (Teilen-Menü, sonst Download), Datei einlesen mit Zusammenführen und Rückmeldung
 - Logik mit Tests (18): Kategorien, Zusammenführen, Sync-Datei, Länder-Suche, Umwandlung der alten Länderliste
 
-**Nächste Phasen** (Stand 0.4.0): 3 Reisepläne ✓ (0.4.0) · 4 Regionen-Ansicht und Orte-Ansicht auf der Weltkarte · 5 Statistik ✓ (0.3.0), offen: Zeitregler auf der Karte, Jahresrückblick · 6 Wünsche/Packliste/Budget · 7 Tagebuch/Lieblingsorte
+**Nächste Phasen** (Stand 0.5.0): 3 Reisepläne ✓ · 4 Orte-Ansicht ✓, offen: Regionen-Ansicht (Bundesländer/Staaten) · 5 Statistik ✓, Zeitregler ✓, offen: Jahresrückblick, „Heute vor X Jahren“ · 6 Wünsche/Packliste/Budget · 7 Tagebuch/Lieblingsorte
 
 ## Konventionen
 - Fachlogik in `src/lib/` als reine Funktionen mit `*.test.ts`, Oberfläche dünn in `src/features/<bereich>/`

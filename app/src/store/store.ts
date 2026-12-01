@@ -155,6 +155,8 @@ export interface VorschauZeile {
   plan?: PlanAenderung;
 }
 
+const inhalt = ({ geaendert: _g, geaendertVon: _v, ...rest }: Reise) => JSON.stringify(rest);
+
 /** Was würde das Einlesen eines fremden Stands ändern? (ohne zu speichern) */
 export function vorschau(fremd: Zustand): { ergebnis: MergeErgebnis; zeilen: VorschauZeile[] } {
   const ergebnis = zusammenfuehren(daten, fremd);
@@ -164,7 +166,7 @@ export function vorschau(fremd: Zustand): { ergebnis: MergeErgebnis; zeilen: Vor
     const alt = vorher.get(r.id);
     if (!alt) {
       if (!r.geloescht) zeilen.push({ titel: r.titel, art: 'neu', plan: r.plan ? planAenderung(undefined, r.plan) : undefined });
-    } else if (JSON.stringify(alt) !== JSON.stringify(r)) {
+    } else if (inhalt(alt) !== inhalt(r)) {
       zeilen.push({
         titel: r.titel,
         art: r.geloescht && !alt.geloescht ? 'geloescht' : 'geaendert',
@@ -173,4 +175,10 @@ export function vorschau(fremd: Zustand): { ergebnis: MergeErgebnis; zeilen: Vor
     }
   }
   return { ergebnis, zeilen };
+}
+
+/** Ändert eine Reise über eine Funktion (z. B. Plan bearbeiten) und speichert sie. */
+export function reiseAendern(reiseId: string, f: (r: Reise) => Reise) {
+  const r = daten.reisen.find((x) => x.id === reiseId);
+  if (r) reiseSpeichern(f(r));
 }

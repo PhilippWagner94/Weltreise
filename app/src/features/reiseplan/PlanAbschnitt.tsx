@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChipAuswahl, Empty, List, Row, Section } from '../../components/ui';
 import type { Reise } from '../../core/typen';
-import { kosten, offeneBuchungen, offenePunkte, tagLabel, zeitfensterText } from '../../lib/reiseplan';
+import { kosten, offeneBuchungen, offenePunkte, sichtbar, tagLabel, zeitfensterText } from '../../lib/reiseplan';
 import { ART_ICON, BuchungChip, euro, Text } from './anzeige';
 import { HakenListe } from './Haken';
 
@@ -54,7 +54,7 @@ function Tage({ reise }: { reise: Reise }) {
     <List>
       {reise.plan!.tage.map((t) => {
         const kurz = t.art === 'seetag' ? 'Seetag' : [t.ort?.name, zeitfensterText(t)].filter(Boolean).join(' · ');
-        const offen = t.checkliste.filter((c) => !c.erledigt).length;
+        const offen = sichtbar(t.checkliste).filter((c) => !c.erledigt).length;
         return (
           <Row
             key={t.id}
@@ -105,7 +105,7 @@ function Offen({ reise }: { reise: Reise }) {
       {[...gruppen].map(([wo, liste]) => (
         <div key={wo}>
           <h3 className="unter">{wo}</h3>
-          <HakenListe reiseId={reise.id} bereich={liste[0].bereich} items={liste.map((p) => p.item)} />
+          <HakenListe reiseId={reise.id} bereich={liste[0].bereich} items={liste.map((p) => p.item)} bearbeitbar={false} />
         </div>
       ))}
     </>
@@ -153,18 +153,10 @@ function Infos({ reise }: { reise: Reise }) {
   return (
     <>
       {plan.hinweis ? <Text text={plan.hinweis} /> : null}
-      {plan.vorbereitung?.length ? (
-        <>
-          <h3 className="unter">Vorbereitung</h3>
-          <HakenListe reiseId={reise.id} bereich={{ art: 'vorbereitung' }} items={plan.vorbereitung} />
-        </>
-      ) : null}
-      {reise.packliste.length ? (
-        <>
-          <h3 className="unter">Packliste</h3>
-          <HakenListe reiseId={reise.id} bereich={{ art: 'packliste' }} items={reise.packliste} />
-        </>
-      ) : null}
+      <h3 className="unter">Vorbereitung</h3>
+      <HakenListe reiseId={reise.id} bereich={{ art: 'vorbereitung' }} items={plan.vorbereitung ?? []} />
+      <h3 className="unter">Packliste</h3>
+      <HakenListe reiseId={reise.id} bereich={{ art: 'packliste' }} items={reise.packliste} />
       {plan.infos?.length ? (
         <>
           <h3 className="unter">Gut zu wissen</h3>

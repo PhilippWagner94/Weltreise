@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanTag, Reise } from '../core/typen';
 import { zusammenfuehren } from './merge';
-import { heute, kosten, naechsteMitPlan, offeneBuchungen, offenePunkte, planAenderung, setzeHaken, tagLabel } from './reiseplan';
+import { heute, kosten, naechsteMitPlan, offeneBuchungen, offenePunkte, planAenderung, punktAendern, punktHinzufuegen, setzeHaken, tagLabel } from './reiseplan';
 import { reise } from './test-hilfe';
 
 const tag = (id: string, datum: string, teil: Partial<PlanTag> = {}): PlanTag => ({ id, datum, art: 'landtag', ablauf: [], checkliste: [], ...teil });
@@ -108,5 +108,48 @@ describe('Reiseplan', () => {
     const neu = { ...alt, tage: [...alt.tage.slice(1).map((t) => (t.id === 't2' ? { ...t, titel: 'Chichén Itzá' } : t)), tag('t9', '2027-02-20')] };
     expect(planAenderung(alt, neu)).toEqual({ neu: 1, geaendert: 1, entfernt: 1 });
     expect(planAenderung(undefined, alt)).toEqual({ neu: 5, geaendert: 0, entfernt: 0 });
+  });
+});
+
+describe('Punkte in der App ergänzen, ändern, löschen', () => {
+  const T = (h: number) => new Date(`2026-12-0${h}T10:00:00Z`);
+  it('eigene Punkte überleben das Einlesen einer neuen Plan-Fassung', () => {
+    const lokal = { ...punktHinzufuegen(karibik(), { art: 'tag', tagId: 't1' }, 'neu1', 'Bargeld für Trinkgeld', T(2)), geaendert: T(2).toISOString() };
+    const import2: Reise = { ...karibik(), titel: 'v2', geaendert: T(3).toISOString() };
+    const r = zusammenfuehren({ reisen: [lokal], wuensche: [] }, { reisen: [import2], wuensche: [] }).zustand.reisen[0];
+    expect(r.titel).toBe('v2');
+    expect(r.plan!.tage[1].checkliste.map((c) => c.id)).toEqual(['c1', 'c2', 'neu1']);
+  });
+
+  it('Löschen und Umbenennen setzen sich durch, auch gegen eine ältere Fassung', () => {
+    let lokal = punktAendern(karibik(), { art: 'tag', tagId: 't1' }, 'c2', null, T(4));
+    lokal = punktAendern(lokal, { art: 'vorbereitung' }, 'v1', '1 eSIM reicht', T(4));
+    lokal = { ...lokal, geaendert: T(1).toISOString() }; // ältere Reise …
+    const fremd: Reise = { ...karibik(), geaendert: T(3).toISOString() }; // … gegen neueren Import
+    const r = zusammenfuehren({ reisen: [lokal], wuensche: [] }, { reisen: [fremd], wuensche: [] }).zustand.reisen[0];
+    expect(r.plan!.tage[1].checkliste.find((c) => c.id === 'c2')?.geloescht).toBe(true);
+    expect(r.plan!.vorbereitung![0].text).toBe('1 eSIM reicht');
+    expect(offenePunkte(r).map((o) => o.item.text)).toEqual(['1 eSIM reicht', 'Wasserschuhe']);
+  });
+
+  it('gelöschte eigene Punkte kommen nicht zurück', () => {
+    const mit = punktHinzufuegen(karibik(), { art: 'packliste' }, 'e1', 'Ladekabel', T(2));
+    const geloescht = { ...punktAendern(mit, { art: 'packliste' }, 'e1', null, T(3)), geaendert: T(3).toISOString() };
+    const r = zusammenfuehren({ reisen: [geloescht], wuensche: [] }, { reisen: [{ ...mit, geaendert: T(2).toISOString() }], wuensche: [] }).zustand.reisen[0];
+    expect(r.packliste.find((c) => c.id === 'e1')?.geloescht).toBe(true);
+    expect(r.packliste.filter((c) => c.id === 'e1')).toHaveLength(1);
+  });
+});
+
+describe('zeitfensterText', () => {
+  const t = (z: PlanTag['zeitfenster']) => tag('x', '2027-02-11', { zeitfenster: z });
+  it('kombiniert Zeiten und Zusatz, ohne doppelt', async () => {
+    const { zeitfensterText, zeitfensterZusatz } = await import('./reiseplan');
+    expect(zeitfensterText(t({ von: '10:30', bis: '19:30', text: '10:30–19:30 · Tender' }))).toBe('10:30–19:30 · Tender');
+    expect(zeitfensterZusatz(t({ von: '10:30', bis: '19:30', text: '10:30–19:30 · Tender' }))).toBe('Tender');
+    // nach dem Bearbeiten: neue Zeiten, Zusatz bleibt
+    expect(zeitfensterText(t({ von: '11:00', bis: '19:30', text: 'Tender' }))).toBe('11:00–19:30 · Tender');
+    expect(zeitfensterText(t({ bis: '22:00', text: 'Ablegen 22:00' }))).toBe('Ablegen 22:00');
+    expect(zeitfensterText(t({ von: '08:00', bis: '16:00' }))).toBe('08:00–16:00');
   });
 });

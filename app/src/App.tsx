@@ -9,6 +9,7 @@ import ReisePage from './features/reisen/ReisePage';
 import ReisenPage from './features/reisen/ReisenPage';
 import StatistikPage from './features/statistik/StatistikPage';
 import TagPage from './features/reiseplan/TagPage';
+import TagBearbeitenPage from './features/reiseplan/TagBearbeitenPage';
 import { setzeEinstellungen, useEinstellungen } from './store/store';
 import { starteAutoSync, tageBisAblauf, useSync } from './store/sync';
 
@@ -53,6 +54,7 @@ export default function App() {
           <Route path="/reise/:id" element={<ReiseDetailPage />} />
           <Route path="/reise/:id/bearbeiten" element={<ReisePage />} />
           <Route path="/reise/:id/tag/:tagId" element={<TagPage />} />
+          <Route path="/reise/:id/tag/:tagId/bearbeiten" element={<TagBearbeitenPage />} />
           <Route path="/statistik" element={<StatistikPage />} />
           <Route path="/mehr" element={<MehrPage />} />
           <Route path="*" element={<KartePage />} />

@@ -13,23 +13,26 @@ function neuer(a: Basis, b: Basis): boolean {
   return a.geaendert > b.geaendert;
 }
 
-/** Checklisten-Punkte einzeln abgleichen: pro Punkt gewinnt die neuere Änderung. */
-function mergeCheck(gewinner: CheckItem[], anderer: CheckItem[]): CheckItem[] {
+/**
+ * Checklisten-Punkte einzeln abgleichen: pro Punkt gewinnt die neuere Änderung (Haken, Text, Löschung).
+ * Punkte, die nur der andere Stand hat und die in der App ergänzt wurden (`eigen`), bleiben erhalten –
+ * so überlebt ein eigener Punkt auch das Einlesen einer neuen Fassung des Plans.
+ */
+export function mergeCheck(gewinner: CheckItem[], anderer: CheckItem[]): CheckItem[] {
   const andere = new Map(anderer.map((c) => [c.id, c]));
-  return gewinner.map((c) => {
+  const ids = new Set(gewinner.map((c) => c.id));
+  const aus = gewinner.map((c) => {
     const o = andere.get(c.id);
-    if (!o) return c;
-    if ((o.geaendert ?? '') > (c.geaendert ?? '')) {
-      return { ...c, erledigt: o.erledigt, erledigtVon: o.erledigtVon, geaendert: o.geaendert };
-    }
-    return c;
+    return o && (o.geaendert ?? '') > (c.geaendert ?? '') ? o : c;
   });
+  for (const o of anderer) if (!ids.has(o.id) && o.eigen) aus.push(o);
+  return aus;
 }
 
 /** Häkchen der unterlegenen Reise in die gewinnende übernehmen, wo sie neuer sind. */
 function mergeReise(gewinner: Reise, anderer: Reise): Reise {
   let r = gewinner;
-  if (gewinner.packliste.length && anderer.packliste.length) {
+  if (anderer.packliste.length) {
     r = { ...r, packliste: mergeCheck(gewinner.packliste, anderer.packliste) };
   }
   if (gewinner.plan && anderer.plan) {
@@ -51,8 +54,10 @@ function mergeReise(gewinner: Reise, anderer: Reise): Reise {
   return r;
 }
 
-function gleich(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+/** Inhaltlich gleich? (Zeitstempel und Bearbeiter zählen nicht) */
+function gleich(a: Basis, b: Basis): boolean {
+  const ohne = ({ geaendert: _g, geaendertVon: _v, ...rest }: Basis) => rest;
+  return JSON.stringify(ohne(a)) === JSON.stringify(ohne(b));
 }
 
 function mergeListe<T extends Basis>(
