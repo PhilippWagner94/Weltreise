@@ -38,6 +38,9 @@ function mergeReise(gewinner: Reise, anderer: Reise): Reise {
       ...r,
       plan: {
         ...gewinner.plan,
+        ...(gewinner.plan.vorbereitung && anderer.plan.vorbereitung
+          ? { vorbereitung: mergeCheck(gewinner.plan.vorbereitung, anderer.plan.vorbereitung) }
+          : {}),
         tage: gewinner.plan.tage.map((t) => {
           const o = tage.get(t.id);
           return o ? { ...t, checkliste: mergeCheck(t.checkliste, o.checkliste) } : t;

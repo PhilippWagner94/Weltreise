@@ -43,20 +43,19 @@ export function ladeSeewege(): Promise<Seewege | null> {
   return cache;
 }
 
-function naechster(s: Seewege, p: [number, number]): { k: number; km: number } {
-  let best = -1;
-  let bestKm = Infinity;
-  // grob vorfiltern, dann genau messen
+/** Die nächsten Knoten zu einem Punkt (Anbindungs-Kandidaten). */
+function naechste(s: Seewege, p: [number, number], anzahl: number, maxKm: number): { k: number; km: number }[] {
+  const aus: { k: number; km: number }[] = [];
   for (let i = 0; i < s.punkte.length; i++) {
     const q = s.punkte[i];
-    if (Math.abs(q[1] - p[1]) > 15) continue;
+    if (Math.abs(q[1] - p[1]) > maxKm / 100) continue; // grob vorfiltern (1° ≈ 111 km)
     const km = entfernungKm(p, q);
-    if (km < bestKm) {
-      bestKm = km;
-      best = i;
-    }
+    if (km <= maxKm) aus.push({ k: i, km });
   }
-  return { k: best, km: bestKm };
+  aus.sort((x, y) => x.km - y.km);
+  // nur Knoten in der Nähe des nächsten, sonst würde die Anbindung quer über Land führen
+  const grenze = aus.length ? aus[0].km * 1.5 + 40 : 0;
+  return aus.filter((x) => x.km <= grenze).slice(0, anzahl);
 }
 
 /** Einfache binäre Halde für A*. */
@@ -104,39 +103,51 @@ export interface Seeroute {
 }
 
 /**
- * Seeroute zwischen zwei Häfen [lng, lat]. Die Häfen werden an den nächsten Knoten des Netzes angebunden.
- * null, wenn ein Hafen weiter als `maxAnbindungKm` vom Netz entfernt ist oder kein Weg existiert.
+ * Seeroute zwischen zwei Häfen [lng, lat]. Jeder Hafen wird an mehrere nahe Knoten des Netzes angebunden
+ * (kleine Inseln liegen oft neben einer Schifffahrtslinie, die woanders hinführt); gewählt wird die kürzeste
+ * Gesamtstrecke. Ist sie unplausibel lang (mehr als dreimal die Luftlinie), gibt es null und die Karte zeichnet
+ * eine einfache Linie.
  */
 export function seeroute(s: Seewege, von: [number, number], nach: [number, number], maxAnbindungKm = 400): Seeroute | null {
-  const a = naechster(s, von);
-  const b = naechster(s, nach);
-  if (a.k < 0 || b.k < 0 || a.km > maxAnbindungKm || b.km > maxAnbindungKm) return null;
+  const start = naechste(s, von, 8, maxAnbindungKm);
+  const ziele = naechste(s, nach, 8, maxAnbindungKm);
+  if (!start.length || !ziele.length) return null;
 
-  const ziel = s.punkte[b.k];
-  const g = new Map<number, number>([[a.k, 0]]);
+  // Dijkstra von allen Start-Kandidaten gleichzeitig (Anbindungsstrecke als Startkosten)
+  const g = new Map<number, number>();
   const vorher = new Map<number, number>();
   const offen = new Halde();
-  offen.rein(a.k, 0);
+  for (const a of start) {
+    if (a.km < (g.get(a.k) ?? Infinity)) {
+      g.set(a.k, a.km);
+      offen.rein(a.k, a.km);
+    }
+  }
+  const zielKosten = new Map(ziele.map((z) => [z.k, z.km]));
+  let best: { k: number; km: number } | null = null;
   const fertig = new Set<number>();
   while (!offen.leer) {
     const k = offen.raus();
-    if (k === b.k) break;
     if (fertig.has(k)) continue;
     fertig.add(k);
     const gk = g.get(k)!;
+    if (best && gk >= best.km) break; // nichts Kürzeres mehr möglich
+    const zk = zielKosten.get(k);
+    if (zk !== undefined && (!best || gk + zk < best.km)) best = { k, km: gk + zk };
     for (const { k: n, km } of s.nachbarn[k]) {
       const neu = gk + km;
       if (neu < (g.get(n) ?? Infinity)) {
         g.set(n, neu);
         vorher.set(n, k);
-        offen.rein(n, neu + entfernungKm(s.punkte[n], ziel));
+        offen.rein(n, neu);
       }
     }
   }
-  if (!g.has(b.k)) return null;
+  if (!best) return null;
+  if (best.km > 3 * entfernungKm(von, nach) + 50) return null;
 
-  const pfad: number[] = [b.k];
-  while (pfad[pfad.length - 1] !== a.k) pfad.push(vorher.get(pfad[pfad.length - 1])!);
+  const pfad: number[] = [best.k];
+  while (vorher.has(pfad[pfad.length - 1])) pfad.push(vorher.get(pfad[pfad.length - 1])!);
   pfad.reverse();
   const koordinaten: [number, number][] = [von, ...pfad.map((k) => [...s.punkte[k]] as [number, number]), nach];
   // Längengrade fortlaufend halten (Datumsgrenze)
@@ -144,8 +155,6 @@ export function seeroute(s: Seewege, von: [number, number], nach: [number, numbe
     while (koordinaten[i][0] - koordinaten[i - 1][0] > 180) koordinaten[i][0] -= 360;
     while (koordinaten[i][0] - koordinaten[i - 1][0] < -180) koordinaten[i][0] += 360;
   }
-  // doppelte Endpunkte entfernen, wenn der Hafen genau auf einem Knoten liegt
   const sauber = koordinaten.filter((p, i) => i === 0 || p[0] !== koordinaten[i - 1][0] || p[1] !== koordinaten[i - 1][1]);
-  const km = g.get(b.k)! + a.km + b.km;
-  return { koordinaten: sauber, km };
+  return { koordinaten: sauber, km: best.km };
 }

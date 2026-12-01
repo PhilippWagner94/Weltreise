@@ -7,6 +7,7 @@ import { ANSICHTEN, laenderInfos, zaehle, type Ansicht } from '../../lib/kategor
 import { sichtbareReisen, useDaten } from '../../store/store';
 import { reiseUntertitel } from '../reisen/anzeige';
 import { Weltkarte } from './Weltkarte';
+import { HeuteKarte } from '../reiseplan/HeuteKarte';
 
 export default function KartePage() {
   const daten = useDaten();
@@ -59,6 +60,9 @@ export default function KartePage() {
             </button>
           ))}
         </div>
+      </div>
+      <div className="karte-unten">
+        <HeuteKarte />
       </div>
       <button className="karte-knopf" aria-label="Reise eintragen" onClick={() => nav('/reise/neu')}>
         +

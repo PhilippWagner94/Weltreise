@@ -32,6 +32,7 @@ function normalisiereReise(r: Reise): Reise {
       ? {
           ...r.plan,
           tage: (r.plan.tage ?? []).map((t) => ({ ...t, ablauf: t.ablauf ?? [], checkliste: t.checkliste ?? [] })),
+          vorbereitung: r.plan.vorbereitung ?? [],
         }
       : undefined,
   };

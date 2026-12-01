@@ -539,15 +539,15 @@ select {
 }
 .karte-hinweis {
   position: absolute;
-  z-index: 5;
-  left: 12px;
-  bottom: 14px;
+  z-index: 6;
+  right: 10px;
+  top: calc(var(--safe-top) + 10px);
+  max-width: 34%;
   font-size: 12px;
   background: var(--warn-soft);
   color: var(--text);
   padding: 6px 10px;
   border-radius: 10px;
-  max-width: 70%;
 }
 .maplibregl-ctrl-attrib {
   font-size: 10px;
@@ -867,4 +867,197 @@ button.link {
   gap: 12px;
   margin-top: 4px;
   color: var(--muted);
+}
+
+/* Reiseplan */
+.tag-titel {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.tag-datum {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+  min-width: 68px;
+}
+.tag-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.status-chip {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 650;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.status-chip.gut {
+  background: #d3f9d8;
+  color: #1b5e20;
+}
+.status-chip.warn {
+  background: #fff3bf;
+  color: #7a5200;
+}
+.status-chip.rot {
+  background: #ffe3e3;
+  color: #a51111;
+}
+.status-chip.grau {
+  background: var(--line);
+  color: var(--text);
+}
+@media (prefers-color-scheme: dark) {
+  .status-chip.gut { background: #1f3d26; color: #b2f2bb; }
+  .status-chip.warn { background: #3d3214; color: #ffe066; }
+  .status-chip.rot { background: #45201f; color: #ffc9c9; }
+}
+h3.unter {
+  font-size: 14px;
+  margin: 16px 0 6px;
+}
+.haken-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.haken {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  cursor: pointer;
+}
+.haken input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.haken.erledigt > span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.haken.erledigt > span .small {
+  text-decoration: none;
+}
+.kosten-summe {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.kosten-summe > div {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+}
+.kosten-summe b {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.infos p {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+}
+.tag-kopf {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 4px 0 8px;
+}
+.tag-icon {
+  font-size: 30px;
+}
+.lead {
+  font-size: 16px;
+  font-weight: 500;
+}
+.ablauf {
+  display: flex;
+  flex-direction: column;
+  border-left: 3px solid var(--primary-soft);
+  margin-left: 6px;
+}
+.ablauf-punkt {
+  display: flex;
+  gap: 10px;
+  padding: 6px 0 6px 12px;
+  position: relative;
+  font-size: 15px;
+}
+.ablauf-punkt::before {
+  content: '';
+  position: absolute;
+  left: -7.5px;
+  top: 12px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 2px solid var(--bg);
+}
+.ablauf-punkt.zu-zweit::before {
+  background: #d6336c;
+}
+.ablauf-zeit {
+  flex: none;
+  min-width: 96px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--muted);
+}
+.karte-unten {
+  position: absolute;
+  z-index: 5;
+  left: 12px;
+  right: 76px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+.karte-unten > * {
+  pointer-events: auto;
+}
+.heute {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--card);
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.25);
+  border-left: 4px solid #f59f00;
+}
+.heute-klein {
+  font-size: 14px;
+}
+.heute-offen {
+  color: #b35c00;
+}
+.vorschau {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vorschau-zeile {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
 }

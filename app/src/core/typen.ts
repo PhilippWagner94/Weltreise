@@ -104,7 +104,16 @@ export interface Reiseplan {
   quelle?: { titel: string; url?: string; importiert: string };
   hinweis?: string;
   tage: PlanTag[];
+  /** Umrechnung in Euro: 1 Einheit = x EUR, z. B. { USD: 0.9 } */
   waehrung?: { basis: 'EUR'; kurse: Record<string, number> };
+  /** wie viele Personen insgesamt reisen (für Kosten „zu viert“) */
+  personenAnzahl?: number;
+  /** Hinweis zur Kostenschätzung */
+  kostenHinweis?: string;
+  /** allgemeine Reiseinformationen, z. B. { titel: 'Geld', text: '…' } */
+  infos?: { titel?: string; text: string }[];
+  /** Aufgaben vor der Reise (z. B. eSIMs besorgen), abhakbar */
+  vorbereitung?: CheckItem[];
 }
 
 export type PlanTagArt = 'anreise' | 'landtag' | 'seetag' | 'reisetag' | 'abreise' | 'frei';
@@ -129,7 +138,10 @@ export interface PlanTag {
   };
   ablauf: Programmpunkt[];
   checkliste: CheckItem[];
+  /** geschätzte Kosten pro Person */
   kosten?: { von: Betrag; bis?: Betrag; text?: string };
+  /** Ausweichplan, falls der Ausflug ausfällt */
+  backup?: { titel: string; text?: string; kosten?: string };
 }
 
 export interface Programmpunkt {

@@ -20,7 +20,17 @@ Die Typen stehen in `app/src/core/typen.ts`, das Einlesen in `app/src/lib/datei.
 7. Beträge immer als `{ "wert": 115, "waehrung": "USD" }`. Wechselkurse in `plan.waehrung.kurse` (1 Einheit = x EUR).
 8. Texte schlicht halten (einfaches Markdown in `beschreibung` erlaubt). Uhrzeiten als `"08:30"`, ungefähre mit `"ca": true`.
 9. `plan.quelle` mit Titel und Link des Claude-Dokuments.
-10. Dateiname: `<kurzname>.weltreise.json`. **Nicht ins öffentliche Repo legen**, nur im Chat ausliefern.
+10. Weitere Teile des Plans (alle optional):
+    - `plan.personenAnzahl` (z. B. 4) für die Kosten „zu viert“
+    - `plan.kostenHinweis`: Satz zur Kostenschätzung
+    - `plan.infos`: `[{ "titel": "Geld", "text": "…" }]` für „Gut zu wissen“
+    - `plan.vorbereitung`: abhakbare Aufgaben vor der Reise, IDs `<reise>-v01` …
+    - `reise.packliste`: abhakbare Packliste, IDs `<reise>-p01` …
+    - pro Tag `kosten` (Schätzung **pro Person**, `von`/`bis`, `text` z. B. „zu viert 560–590 USD“) und `backup` (`titel`, `text`, `kosten`)
+    - Buchungsstatus in `buchung.status`: `gebucht`, `angefragt`, `offen`, `keine`; Anbieter-Schritte als Checklisten-Punkte („Anbieter angefragt“, „Ausflug bestätigt“), erledigte mit `"erledigt": true`
+    - Programmpunkte nur für zwei: `"nurZuZweit": true` (erscheint mit ❤️)
+11. Dateiname: `<kurzname>.weltreise.json`. **Nicht ins öffentliche Repo legen**, nur im Chat ausliefern.
+12. Vorlage: Der Karibik-Plan wurde mit einem kleinen Python-Skript erzeugt (Stationen, Tage, Infos als Listen). Bei einer neuen Fassung dieselben IDs verwenden und `geaendert` auf jetzt setzen.
 
 ## Beispiel (gekürzt)
 

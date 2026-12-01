@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { LEER, type Person, type Reise, type Zustand } from '../core/typen';
 import { grabsteineAufraeumen, zusammenfuehren, type MergeErgebnis } from '../lib/merge';
+import { planAenderung, setzeHaken, type Bereich, type PlanAenderung } from '../lib/reiseplan';
 
 // Speicher: ein JSON-Objekt in localStorage (Muster aus der Japanisch-App).
 // Die Einstellungen liegen getrennt, weil sie nie synchronisiert werden (z. B. später der Token).
@@ -139,4 +140,37 @@ export async function persistenterSpeicher(): Promise<boolean> {
 
 export function neueId(): string {
   return crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/** Hakt einen Checklisten-Punkt ab (Tag, Vorbereitung oder Packliste). */
+export function hakenSetzen(reiseId: string, bereich: Bereich, itemId: string, erledigt: boolean) {
+  const r = daten.reisen.find((x) => x.id === reiseId);
+  if (!r) return;
+  reiseSpeichern(setzeHaken(r, bereich, itemId, erledigt, einstellungen.ich ?? 'philipp'));
+}
+
+export interface VorschauZeile {
+  titel: string;
+  art: 'neu' | 'geaendert' | 'geloescht';
+  plan?: PlanAenderung;
+}
+
+/** Was würde das Einlesen eines fremden Stands ändern? (ohne zu speichern) */
+export function vorschau(fremd: Zustand): { ergebnis: MergeErgebnis; zeilen: VorschauZeile[] } {
+  const ergebnis = zusammenfuehren(daten, fremd);
+  const vorher = new Map(daten.reisen.map((r) => [r.id, r]));
+  const zeilen: VorschauZeile[] = [];
+  for (const r of ergebnis.zustand.reisen) {
+    const alt = vorher.get(r.id);
+    if (!alt) {
+      if (!r.geloescht) zeilen.push({ titel: r.titel, art: 'neu', plan: r.plan ? planAenderung(undefined, r.plan) : undefined });
+    } else if (JSON.stringify(alt) !== JSON.stringify(r)) {
+      zeilen.push({
+        titel: r.titel,
+        art: r.geloescht && !alt.geloescht ? 'geloescht' : 'geaendert',
+        plan: r.plan || alt.plan ? planAenderung(alt.plan, r.plan) : undefined,
+      });
+    }
+  }
+  return { ergebnis, zeilen };
 }

@@ -12,6 +12,19 @@ Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Ka
 
 ## Versionen
 
+### 0.4.0 (01.12.2026) – Phase 3: Reisepläne
+**Neu**
+- Reise mit Plan: Abschnitt „Reiseplan“ mit Tage (Datum, Ort, Liegezeit, Buchungsstatus, offene Punkte), Offen (nicht feste Buchungen und alle offenen Haken, gruppiert), Kosten (pro Person und zu viert in Euro, Schätzung oder fest gebucht), Infos (Hinweis, Vorbereitung, Packliste, Gut zu wissen, Backup-Pläne), Link zum Claude-Dokument
+- Tagesplan `/reise/:id/tag/:tagId`: Buchung, Beschreibung, Ablauf als Zeitleiste (❤️ für zu zweit), Checkliste, Kosten, Backup, Vor/Zurück
+- Karte: „Heute“-Karte während der Reise (Ort, Liegezeit, nächster Programmpunkt, offene Punkte), sonst Countdown bis zur nächsten Reise mit Plan (≤ 120 Tage)
+- Datei einlesen mit Vorschau („Plan: 3 Tage geändert. Eure Häkchen bleiben erhalten.“)
+- Haken werden einzeln mit Zeitstempel und Person gespeichert, auch Vorbereitung und Packliste
+- Datenmodell: `personenAnzahl`, `kostenHinweis`, `infos`, `vorbereitung`, pro Tag `backup`
+- Seewege: Häfen werden an bis zu 8 nahe Knoten angebunden (nur nahe am nächsten), Dijkstra von allen gleichzeitig; Route länger als dreimal Luftlinie → einfache Linie. Grund: kleine Karibikinseln hingen an Linien, die woanders hinführten (Tortola → Antigua 4.252 km statt ca. 400 km)
+- Karibik-Plan als `karibik27.weltreise.json` (17 Tage, 12 Stationen, 35 Checkpunkte; nicht im Repo)
+- 56 Tests
+
+
 ### 0.3.0 (01.12.2026) – Filter, Schiffsrouten, Statistik
 **Neu**
 - Kartenfilter als Auswahl (Tippen = nur diese Ansicht, nochmal Tippen = alle), Reihenfolge Zusammen · Geplant · Individuell · Nur Franzi · Nur Philipp, alle Chips sichtbar (umbrechend). „Individuell“ = wo jemand ohne den anderen war (violett = beide jeweils allein). Gleiche Reihenfolge in der Reisen-Liste.
@@ -46,7 +59,7 @@ Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Ka
 - Mehr: Ich bin, Datei teilen (Teilen-Menü, sonst Download), Datei einlesen mit Zusammenführen und Rückmeldung
 - Logik mit Tests (18): Kategorien, Zusammenführen, Sync-Datei, Länder-Suche, Umwandlung der alten Länderliste
 
-**Nächste Phasen** (Stand 0.3.0): 3 Reisepläne (vor 05.02.2027) · 4 Regionen-Ansicht und Orte-Ansicht auf der Weltkarte · 5 Statistik ✓ (0.3.0), offen: Zeitregler auf der Karte, Jahresrückblick · 6 Wünsche/Packliste/Budget · 7 Tagebuch/Lieblingsorte
+**Nächste Phasen** (Stand 0.4.0): 3 Reisepläne ✓ (0.4.0) · 4 Regionen-Ansicht und Orte-Ansicht auf der Weltkarte · 5 Statistik ✓ (0.3.0), offen: Zeitregler auf der Karte, Jahresrückblick · 6 Wünsche/Packliste/Budget · 7 Tagebuch/Lieblingsorte
 
 ## Konventionen
 - Fachlogik in `src/lib/` als reine Funktionen mit `*.test.ts`, Oberfläche dünn in `src/features/<bereich>/`

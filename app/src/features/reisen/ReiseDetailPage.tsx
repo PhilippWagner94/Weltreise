@@ -6,6 +6,7 @@ import { reiseLaender } from '../../lib/kategorien';
 import { abschnitte, routenOrte, vmIcon } from '../../lib/route';
 import { useDaten } from '../../store/store';
 import { RoutenKarte } from '../karte/RoutenKarte';
+import { PlanAbschnitt } from '../reiseplan/PlanAbschnitt';
 import { useSeewege } from '../karte/useSeewege';
 import { werText, zeitText } from './anzeige';
 import { stationZeit } from './Stationen';
@@ -51,6 +52,8 @@ export default function ReiseDetailPage() {
         {laender.join(', ')}
         {km > 0 ? <span className="muted"> · ca. {km.toLocaleString('de-DE')} km</span> : null}
       </p>
+
+      {reise.plan ? <PlanAbschnitt reise={reise} /> : null}
 
       {orte.length ? (
         <>
