@@ -1,6 +1,6 @@
 # Weltreise – Konzept
 
-Stand: 01.12.2026 · Status: Konzept abgestimmt (inkl. Reisepläne), noch kein Code
+Stand: 01.12.2026 · Status: Phase 1 in Arbeit (Version 0.1.0), siehe PROJEKT-BACKUP.md
 
 Eine kleine App für Franzi und Philipp: alle Reisen (allein, zusammen, geplant) auf einer detaillierten Weltkarte, gemeinsam gepflegt und zwischen beiden Handys synchronisiert. Nachfolger des R/Quarto-Skripts `Weltreise.qmd` (Leaflet-Karte mit vier Ebenen).
 
@@ -325,4 +325,4 @@ Jede Phase: erst Fachlogik in `lib/` mit Tests, dann Oberfläche. Am Ende Smoke-
 - **GitHub-API-Limit**: 5.000 Anfragen pro Stunde mit Token, für zwei Personen unkritisch.
 - **Namensnennung**: OpenFreeMap/OSM und GeoNames müssen in der App unter „Info“ genannt werden.
 - **Termin**: Die Kreuzfahrt beginnt am 05.02.2027. Phase 1–3 sollten bis Mitte Januar fertig und auf beiden Handys getestet sein.
-- **Wo ist der Plan „führend“?** Vorschlag: Bis zur Abreise wird in Claude geplant und neu importiert, ab der Abreise nur noch in der App geändert. Erneuter Import überschreibt Änderungen an Tagestexten und Ablauf, nicht aber Häkchen.
+- **Wo ist der Plan „führend“?** Entschieden: Bis zur Abreise wird im Chat mit Claude geplant und neu eingelesen, ab der Abreise nur noch in der App geändert. Erneutes Einlesen überschreibt Tagestexte und Ablauf, nicht aber Häkchen.

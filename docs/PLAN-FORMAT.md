@@ -1,0 +1,88 @@
+# Format der Weltreise-Datei (`*.weltreise.json`)
+
+Dieselbe Datei dient drei Zwecken: Abgleich per Datei (z. B. WhatsApp), Import der alten Länderliste und **Import von Reiseplänen, die mit Claude erstellt wurden**. In der App: Mehr → „Datei einlesen“.
+
+Die Typen stehen in `app/src/core/typen.ts`, das Einlesen in `app/src/lib/datei.ts`.
+
+## Anleitung für Claude: Reiseplan als Datei erzeugen
+
+1. Eine Reise pro geplanter Reise, `status: "geplant"`, `personen: ["franzi", "philipp"]`, weitere Personen in `mitreisende`.
+2. **Feste IDs** vergeben, die sich bei einer neuen Fassung des Plans nicht ändern:
+   - Reise: Kurzname + Jahr, z. B. `karibik27`
+   - Station: `karibik27-s-ochorios`
+   - Tag: `karibik27-0208` (Datum MMTT)
+   - Checklisten-Punkt: `karibik27-0208-c1`, `-c2` … (Reihenfolge stabil halten, neue Punkte hinten anhängen)
+   - Programmpunkt: `karibik27-0208-a1` …
+3. `geaendert` = aktueller Zeitpunkt (ISO), `geaendertVon` = `"philipp"`. Bei einer neuen Fassung neuer Zeitpunkt, sonst wird sie nicht übernommen.
+4. Länder als ISO 3166-1 alpha-3 (`JAM`, `MEX`, `BLZ`, `CYM`, `VGB`, `ATG`, `DOM`, `DEU`). Liste: `app/src/data/laender.json`. Koordinaten der Orte (Häfen, Städte) mit 3–4 Nachkommastellen angeben.
+5. Stationen in Reiseroute-Reihenfolge, `anreise` = Verkehrsmittel zur Station (`flug`, `zug`, `auto`, `bus`, `faehre`, `schiff`, `fuss`, `sonst`).
+6. Pro Tag ein `PlanTag`. `art`: `anreise`, `landtag`, `seetag`, `reisetag`, `abreise`, `frei`. Seetage brauchen nur `datum` und `art`.
+7. Beträge immer als `{ "wert": 115, "waehrung": "USD" }`. Wechselkurse in `plan.waehrung.kurse` (1 Einheit = x EUR).
+8. Texte schlicht halten (einfaches Markdown in `beschreibung` erlaubt). Uhrzeiten als `"08:30"`, ungefähre mit `"ca": true`.
+9. `plan.quelle` mit Titel und Link des Claude-Dokuments.
+10. Dateiname: `<kurzname>.weltreise.json`. **Nicht ins öffentliche Repo legen**, nur im Chat ausliefern.
+
+## Beispiel (gekürzt)
+
+```json
+{
+  "format": "weltreise",
+  "version": 1,
+  "exportiert": "2026-12-01T12:00:00.000Z",
+  "von": "claude",
+  "reisen": [
+    {
+      "id": "karibik27",
+      "geaendert": "2026-12-01T12:00:00.000Z",
+      "geaendertVon": "philipp",
+      "titel": "Karibik-Kreuzfahrt AIDAdiva",
+      "status": "geplant",
+      "personen": ["franzi", "philipp"],
+      "mitreisende": ["…"],
+      "von": "2027-02-05",
+      "bis": "2027-02-21",
+      "stationen": [
+        { "id": "karibik27-s-laromana", "ort": { "name": "La Romana", "land": "DOM", "lat": 18.4167, "lng": -68.9667 }, "anreise": "flug", "lieblingsorte": [] },
+        { "id": "karibik27-s-ochorios", "ort": { "name": "Ocho Rios", "land": "JAM", "lat": 18.4075, "lng": -77.1031 }, "anreise": "schiff", "lieblingsorte": [] }
+      ],
+      "packliste": [],
+      "tagebuch": [],
+      "plan": {
+        "quelle": { "titel": "Karibik-Kreuzfahrt AIDAdiva Feb 2027 – Ausflugsplan", "url": "https://claude.ai/artifact/…", "importiert": "2026-12-01T12:00:00.000Z" },
+        "hinweis": "Abläufe vorläufig, Zeiten sind die geplanten Liegezeiten.",
+        "waehrung": { "basis": "EUR", "kurse": { "USD": 0.9 } },
+        "tage": [
+          { "id": "karibik27-0207", "datum": "2027-02-07", "art": "seetag", "ablauf": [], "checkliste": [] },
+          {
+            "id": "karibik27-0208",
+            "datum": "2027-02-08",
+            "art": "landtag",
+            "stationId": "karibik27-s-ochorios",
+            "zeitfenster": { "von": "08:00", "bis": "16:00" },
+            "titel": "Blue Hole und Dunn's River Falls",
+            "kurz": "Türkise Naturbecken im Regenwald und Wasserfall-Klettern",
+            "beschreibung": "Ganztägig mit Fahrer von Irie Holiday Tours …",
+            "buchung": { "status": "gebucht", "anbieter": "Irie Holiday Tours", "preis": { "wert": 115, "waehrung": "USD" }, "proPerson": true },
+            "ablauf": [
+              { "id": "karibik27-0208-a1", "von": "08:30", "text": "Abholung am Hafen" },
+              { "id": "karibik27-0208-a2", "von": "09:00", "bis": "11:30", "text": "Blue Hole und Secret Falls" }
+            ],
+            "checkliste": [
+              { "id": "karibik27-0208-c1", "text": "Treffpunkt, Uhrzeit und Leistungen schriftlich bestätigen lassen" },
+              { "id": "karibik27-0208-c2", "text": "Wasserschuhe, Badesachen, Handyhülle" }
+            ],
+            "kosten": { "von": { "wert": 125, "waehrung": "EUR" }, "bis": { "wert": 135, "waehrung": "EUR" }, "text": "pro Person inkl. Essen und Trinkgeld" }
+          }
+        ]
+      }
+    }
+  ],
+  "wuensche": []
+}
+```
+
+## Was beim Einlesen passiert
+
+- Neue Reisen werden angelegt, vorhandene (gleiche `id`) durch die neuere Fassung ersetzt (`geaendert` entscheidet).
+- Abgehakte Punkte bleiben erhalten, solange der Punkt dieselbe `id` behält.
+- Fehlende Listen (`packliste`, `tagebuch`, `ablauf`, `checkliste`, `lieblingsorte`) ergänzt die App selbst.

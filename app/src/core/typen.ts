@@ -1,0 +1,166 @@
+// Datenmodell, siehe docs/KONZEPT.md Abschnitt 3 und 7.
+
+export type Person = 'franzi' | 'philipp';
+export const PERSONEN: Person[] = ['franzi', 'philipp'];
+export const NAME: Record<Person, string> = { franzi: 'Franzi', philipp: 'Philipp' };
+
+/** Gemeinsame Felder jedes synchronisierten Datensatzes. */
+export interface Basis {
+  id: string;
+  /** ISO-Zeitpunkt der letzten Änderung */
+  geaendert: string;
+  geaendertVon: Person;
+  /** Grabstein: gelöscht, bleibt aber für den Abgleich erhalten */
+  geloescht?: true;
+}
+
+export type ReiseStatus = 'war' | 'geplant';
+
+export interface Reise extends Basis {
+  titel: string;
+  status: ReiseStatus;
+  personen: Person[];
+  mitreisende?: string[];
+  /** ISO-Datum */
+  von?: string;
+  bis?: string;
+  /** für alte Reisen ohne genaues Datum */
+  jahr?: number;
+  stationen: Station[];
+  notiz?: string;
+  packliste: CheckItem[];
+  budget?: { geplant?: number; ausgaben: Ausgabe[] };
+  tagebuch: TagebuchEintrag[];
+  plan?: Reiseplan;
+}
+
+export type Verkehrsmittel = 'flug' | 'zug' | 'auto' | 'bus' | 'faehre' | 'schiff' | 'fuss' | 'sonst';
+
+export interface Station {
+  id: string;
+  ort: Ort;
+  von?: string;
+  bis?: string;
+  anreise?: Verkehrsmittel;
+  notiz?: string;
+  lieblingsorte: Lieblingsort[];
+}
+
+export interface Ort {
+  name: string;
+  /** Ländercode, ISO 3166-1 alpha-3 (siehe src/data/laender.json) */
+  land: string;
+  /** ISO 3166-2 */
+  region?: string;
+  lat?: number;
+  lng?: number;
+  geonamesId?: number;
+}
+
+export type LieblingsortKategorie =
+  | 'essen'
+  | 'cafe'
+  | 'bar'
+  | 'unterkunft'
+  | 'strand'
+  | 'natur'
+  | 'aussicht'
+  | 'kultur'
+  | 'sonstiges';
+
+export interface Lieblingsort {
+  id: string;
+  name: string;
+  kategorie: LieblingsortKategorie;
+  lat?: number;
+  lng?: number;
+  notiz?: string;
+}
+
+export interface Ausgabe {
+  id: string;
+  text: string;
+  betrag: Betrag;
+  kategorie?: string;
+}
+
+export interface TagebuchEintrag {
+  id: string;
+  datum: string;
+  von: Person;
+  text: string;
+}
+
+export interface Wunsch extends Basis {
+  ziel: Ort;
+  /** 0 = egal … 3 = unbedingt */
+  interesse: Record<Person, 0 | 1 | 2 | 3>;
+  notiz?: string;
+}
+
+// ---------- Reiseplan (Abschnitt 7) ----------
+
+export interface Reiseplan {
+  quelle?: { titel: string; url?: string; importiert: string };
+  hinweis?: string;
+  tage: PlanTag[];
+  waehrung?: { basis: 'EUR'; kurse: Record<string, number> };
+}
+
+export type PlanTagArt = 'anreise' | 'landtag' | 'seetag' | 'reisetag' | 'abreise' | 'frei';
+export type BuchungStatus = 'gebucht' | 'angefragt' | 'offen' | 'keine';
+
+export interface PlanTag {
+  id: string;
+  datum: string;
+  art: PlanTagArt;
+  stationId?: string;
+  ort?: Ort;
+  zeitfenster?: { von?: string; bis?: string; text?: string };
+  titel?: string;
+  kurz?: string;
+  beschreibung?: string;
+  buchung?: {
+    status: BuchungStatus;
+    anbieter?: string;
+    preis?: Betrag;
+    proPerson?: boolean;
+    hinweis?: string;
+  };
+  ablauf: Programmpunkt[];
+  checkliste: CheckItem[];
+  kosten?: { von: Betrag; bis?: Betrag; text?: string };
+}
+
+export interface Programmpunkt {
+  id: string;
+  von?: string;
+  bis?: string;
+  ca?: boolean;
+  text: string;
+  ort?: Ort;
+  nurZuZweit?: boolean;
+}
+
+export interface CheckItem {
+  id: string;
+  text: string;
+  erledigt?: boolean;
+  erledigtVon?: Person;
+  /** ISO-Zeitpunkt der letzten Änderung dieses Punkts (Abhaken wird einzeln abgeglichen) */
+  geaendert?: string;
+}
+
+export interface Betrag {
+  wert: number;
+  waehrung: string;
+}
+
+// ---------- Gesamtzustand ----------
+
+export interface Zustand {
+  reisen: Reise[];
+  wuensche: Wunsch[];
+}
+
+export const LEER: Zustand = { reisen: [], wuensche: [] };
