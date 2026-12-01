@@ -1,6 +1,6 @@
 # Weltreise – Konzept
 
-Stand: 01.12.2026 · Status: Konzept abgestimmt, noch kein Code
+Stand: 01.12.2026 · Status: Konzept abgestimmt (inkl. Reisepläne), noch kein Code
 
 Eine kleine App für Franzi und Philipp: alle Reisen (allein, zusammen, geplant) auf einer detaillierten Weltkarte, gemeinsam gepflegt und zwischen beiden Handys synchronisiert. Nachfolger des R/Quarto-Skripts `Weltreise.qmd` (Leaflet-Karte mit vier Ebenen).
 
@@ -16,7 +16,8 @@ Eine kleine App für Franzi und Philipp: alle Reisen (allein, zusammen, geplant)
 | Daten | **niemals** im öffentlichen Repo. Nur lokal auf dem Gerät und im privaten Repo `Weltreise_privat` |
 | Sync | automatisch über `Weltreise_privat` (GitHub-API), zusätzlich Datei-Austausch (z. B. per WhatsApp) |
 | Zugang | ein gemeinsamer fine-grained Token, der nur auf `Weltreise_privat` → Contents (Lesen/Schreiben) darf. Franzi braucht kein GitHub-Konto |
-| Fotos | nicht in Phase 1–6, evtl. später |
+| Reisepläne | ausführliche Ablaufpläne (Tag für Tag: was, wann, wo, wie) sind Teil einer Reise und unterwegs offline einsehbar. Erstellt werden sie meist mit Claude und per Datei importiert (siehe Abschnitt 7) |
+| Fotos | nicht in Phase 1–7, evtl. später |
 | Teilen mit Dritten | nicht geplant (kein Nur-Lese-Link, kein Poster-Export) |
 | Offline | App funktioniert vollständig offline, Sync holt nach |
 | Kosten | 0 € (GitHub Free, OpenFreeMap, Natural Earth, GeoNames) |
@@ -54,6 +55,7 @@ interface Reise extends Basis {
   titel: string
   status: 'war' | 'geplant'
   personen: Person[]         // [franzi], [philipp] oder beide
+  mitreisende?: string[]     // weitere Personen als Text, z. B. ['Anna', 'Tom']
   von?: string; bis?: string // ISO-Datum, optional
   jahr?: number              // für alte Reisen ohne genaues Datum
   stationen: Station[]       // in Reihenfolge
@@ -61,6 +63,7 @@ interface Reise extends Basis {
   packliste: PackItem[]
   budget?: { geplant?: number; ausgaben: Ausgabe[] }
   tagebuch: TagebuchEintrag[]
+  plan?: Reiseplan           // ausführlicher Ablaufplan, siehe Abschnitt 7
 }
 
 interface Station {
@@ -94,6 +97,37 @@ interface Wunsch extends Basis {
   notiz?: string
 }
 // Match ❤️, wenn beide ≥ 2
+
+interface Reiseplan {
+  quelle?: { titel: string; url?: string; importiert: string }  // z. B. Link auf das Claude-Dokument
+  hinweis?: string           // Einleitung, z. B. „Abläufe vorläufig“
+  tage: PlanTag[]
+  waehrung?: { basis: 'EUR'; kurse: Record<string, number> }  // z. B. { USD: 0.90 }
+}
+
+interface PlanTag {
+  id: string
+  datum: string              // ISO-Datum
+  art: 'anreise' | 'landtag' | 'seetag' | 'reisetag' | 'abreise' | 'frei'
+  stationId?: string         // Verknüpfung zur Station (Hafen, Stadt)
+  zeitfenster?: { von?: string; bis?: string; text?: string }  // z. B. Liegezeit 08:00–16:00, „Tender“
+  titel?: string             // z. B. „Blue Hole und Dunn's River Falls“
+  kurz?: string              // eine Zeile für die Übersicht
+  beschreibung?: string      // Fließtext (einfaches Markdown)
+  buchung?: {
+    status: 'gebucht' | 'angefragt' | 'offen' | 'keine'
+    anbieter?: string
+    preis?: Betrag; proPerson?: boolean
+    hinweis?: string         // z. B. „no port, no pay“
+  }
+  ablauf: Programmpunkt[]    // „Grober Ablauf“
+  checkliste: CheckItem[]    // „Woran wir denken sollten“, abhakbar
+  kosten?: { von: Betrag; bis?: Betrag; text?: string }  // Schätzung
+}
+
+interface Programmpunkt { id: string; von?: string; bis?: string; ca?: boolean; text: string; ort?: Ort; nurZuZweit?: boolean }
+interface CheckItem     { id: string; text: string; erledigt?: boolean; erledigtVon?: Person }
+interface Betrag        { wert: number; waehrung: 'EUR' | 'USD' | string }
 
 interface Zustand {
   format: 'weltreise'
@@ -194,30 +228,57 @@ Eine Schnell-Reise lässt sich später zu einer ausführlichen ausbauen.
 ### Einmaliger Import der alten Liste
 `Länder.xlsx` (Spalten Land, Franzi, Philipp, Gemeinsam, Geplant) wird **nicht** ins Repo gelegt. Philipp schickt sie im Chat, ein Skript wandelt sie in eine Sync-Datei (deutsche Ländernamen → ISO-Codes, je Zeile eine Schnell-Reise), die per „Datei einlesen“ übernommen wird.
 
-## 7. Weitere Funktionen
+## 7. Reisepläne (Ablaufplan)
+
+Vorbild: das Claude-Dokument „Karibik-Kreuzfahrt AIDAdiva Feb 2027 – Ausflugsplan“. Es besteht aus einer Übersichtstabelle (Datum, Hafen, Aufenthalt, Tour, Kurzbeschreibung), Tagesplänen (Beschreibung, grober Ablauf mit Uhrzeiten, „Woran wir denken sollten“) und einer Kostenschätzung. Genau diese Teile bildet `Reiseplan` ab.
+
+### Ansichten
+- **Übersicht** (in der Reise): eine Zeile pro Tag mit Datum, Ort, Zeitfenster, Titel und Buchungsstatus als farbigem Chip (gebucht / angefragt / offen). Seetage und Reisetage erscheinen kompakt.
+- **Tagesplan**: Beschreibung, Ablauf als Zeitleiste, Checkliste zum Abhaken, Buchung (Anbieter, Preis), Kostenschätzung, Ort auf der Karte.
+- **Heute** (während einer Reise automatisch auf der Startseite): der heutige Tag mit dem nächsten Programmpunkt, der Uhrzeit fürs Zurück-an-Bord bzw. die Abfahrt und offenen Checklisten-Punkten. Morgen als Vorschau.
+- **Offene Punkte über die ganze Reise**: alle nicht abgehakten Checklisten-Punkte und alle Tage mit Status „angefragt“ oder „offen“, z. B. für die Wochen vor der Abfahrt.
+- **Kosten**: Summe aus gebuchten Preisen und Schätzungen, umgerechnet in Euro (Kurs steht im Plan), pro Person und gesamt.
+- **Karte**: Die Stationen des Plans ergeben die Route (bei Kreuzfahrten Verkehrsmittel „schiff“), Landtage als nummerierte Pins.
+
+Alles funktioniert offline, was auf einem Schiff ohne Internet entscheidend ist.
+
+### Wie kommen die Pläne in die App?
+1. **Import aus Claude (Hauptweg):** Der Plan wird wie bisher mit Claude erarbeitet. Am Ende erzeugt Claude eine Plan-Datei (`*.weltreise.json`, gleiches Format wie die Sync-Datei). Sie wird über „Datei einlesen“ übernommen. Das Format wird in `docs/PLAN-FORMAT.md` beschrieben, damit jeder neue Claude-Chat die Datei erzeugen kann. Orte bekommen dabei gleich Koordinaten.
+2. **Bearbeiten in der App:** Uhrzeiten anpassen, Punkte ergänzen, Status von „angefragt“ auf „gebucht“ setzen, abhaken.
+3. **Link zur Quelle:** Jede importierte Reise merkt sich den Link auf das Claude-Dokument („Plan in Claude öffnen“).
+
+### Erneuter Import (Plan hat sich in Claude geändert)
+- Tage und Programmpunkte haben stabile IDs (von Claude vergeben, z. B. `karibik27-0208`). Ein neuer Import ersetzt Inhalt und Ablauf der Tage.
+- **Abgehakte Checklisten-Punkte bleiben erhalten**, sofern der Punkt im neuen Import noch existiert.
+- Vor dem Übernehmen zeigt die App, was sich ändert („3 Tage geändert, 1 neu“).
+
+### Sync-Feinheit
+Abhaken passiert oft gleichzeitig auf beiden Handys. Deshalb werden Checklisten-Punkte beim Zusammenführen **einzeln** verglichen (erledigt gewinnt, mit `erledigtVon`). Der Rest der Reise wird weiterhin als Ganzes verglichen.
+
+## 8. Weitere Funktionen
 
 - **Statistik**: Anzahl Länder (je Person, gemeinsam), Prozent der Welt, Kontinente, Länder pro Jahr, grobe Kilometer (Luftlinie zwischen Stationen), längste Reise
 - **Rückblick**: Jahresrückblick pro Jahr, „Heute vor X Jahren waren wir in …“ auf der Startseite
 - **Wunschliste mit Match**: Jeder bewertet Ziele für sich (0–3), bei beidseitigem Interesse ❤️ Match. Aus einem Wunsch wird mit einem Tipp eine geplante Reise.
 - **Countdown** bis zur nächsten geplanten Reise auf der Startseite
-- **Packliste** pro Reise, mit Vorlagen (Strand, Städtetrip, Wandern, Winter), abhakbar
+- **Packliste** pro Reise, mit Vorlagen (Strand, Städtetrip, Wandern, Kreuzfahrt, Winter), abhakbar. Dinge aus den Tagesplänen (z. B. „Wasserschuhe“) lassen sich mit einem Tipp übernehmen.
 - **Budget** pro Reise: geplanter Betrag, Ausgaben mit Kategorie, Summe
 - **Tagebuch** pro Reise: kurze Einträge mit Datum und Autor
 - **Lieblingsorte** pro Station mit Kategorie, als eigene Pins auf der Karte
 
-## 8. Navigation
+## 9. Navigation
 
 Unten, große Tippflächen, Safe-Area:
 
 | Tab | Inhalt |
 |---|---|
-| 🌍 Karte | Startansicht, Umschalter, Filter, Zeitregler |
-| 🧳 Reisen | Liste (Filter wer/Status/Jahr), Reise-Detail, Eintragen |
+| 🌍 Karte | Startansicht, Umschalter, Filter, Zeitregler. Während einer Reise steht oben die Karte „Heute“ |
+| 🧳 Reisen | Liste (Filter wer/Status/Jahr), Reise-Detail mit Plan (Übersicht, Tagespläne, offene Punkte, Kosten), Eintragen |
 | ✨ Pläne | geplante Reisen mit Countdown, Wunschliste mit Matches |
 | 📊 Statistik | Zahlen, Rückblick |
 | ⚙️ Mehr | Ich bin …, Sync (Token, Status, jetzt abgleichen), Datei teilen/einlesen, Info |
 
-## 9. Ordnerstruktur
+## 10. Ordnerstruktur
 
 ```
 app/
@@ -226,37 +287,42 @@ app/
     features/
       karte/      MapLibre-Karte, Ebenen, Infoblatt, Zeitregler
       reisen/     Liste, Detail, Eintragen, Stationen
+      reiseplan/  Übersicht, Tagesplan, Heute, offene Punkte, Kosten, Plan-Import
       plaene/     Wunschliste, Countdown, Packliste, Budget
       statistik/
       einstellungen/
-    lib/          kategorien.ts, merge.ts, githubSync.ts, statistik.ts, geo.ts (+ *.test.ts)
+    lib/          kategorien.ts, merge.ts, githubSync.ts, statistik.ts, geo.ts, reiseplan.ts (+ *.test.ts)
     store/        Zustand, laden/speichern, Migrationen
     data/         Packlisten-Vorlagen, feste Listen
   public/geo/     aufbereitete Länder-, Regionen-, Orte-Dateien
   scripts/        geodaten.mjs, import-laenderliste.mjs
 docs/
   KONZEPT.md
+  PLAN-FORMAT.md      (Format der Plan-Datei, Vorlage für Claude)
   PROJEKT-BACKUP.md   (Stand und Entscheidungen pro Version, für neue Chats)
 ```
 
-## 10. Phasen
+## 11. Phasen
 
 | Phase | Inhalt | Ergebnis |
 |---|---|---|
 | 1 | Gerüst (React/Vite/PWA/Deploy), Datenmodell, lokaler Speicher, Geodaten-Skript, **Länderkarte mit Globus**, Schnell-Eintrag, Reisen-Liste, Sync-Datei teilen/einlesen, Import der alten Liste | Die R-Karte ist ersetzt, beide Handys haben dieselben Daten (per Datei) |
 | 2 | **GitHub-Sync** über `Weltreise_privat`, Einstellungen (Ich bin …, Token, Status) | automatischer Abgleich |
-| 3 | **Reiseverlauf**: Stationen, Ortssuche, Tippen auf Karte, Verkehrsmittel, Routen, Orte- und Regionen-Ansicht | detaillierte Karte |
-| 4 | Statistik, Zeitregler, Jahresrückblick, „Heute vor X Jahren“ | |
-| 5 | Wunschliste mit Match, Countdown, Packliste, Budget | |
-| 6 | Tagebuch, Lieblingsorte | |
+| 3 | **Reisepläne**: Datenmodell, `PLAN-FORMAT.md`, Plan-Import mit Vorschau, Übersicht, Tagesplan, Heute-Ansicht, offene Punkte, Kosten, Countdown. Karibik-Plan als erster echter Import | Karibik-Plan auf beiden Handys, **vor Abreise am 05.02.2027** |
+| 4 | **Reiseverlauf**: Stationen, Ortssuche, Tippen auf Karte, Verkehrsmittel, Routen, Orte- und Regionen-Ansicht | detaillierte Karte |
+| 5 | Statistik, Zeitregler, Jahresrückblick, „Heute vor X Jahren“ | |
+| 6 | Wunschliste mit Match, Packliste, Budget | |
+| 7 | Tagebuch, Lieblingsorte | |
 | später | evtl. Fotos (dann Dexie und ggf. anderer Speicher) | |
 
 Jede Phase: erst Fachlogik in `lib/` mit Tests, dann Oberfläche. Am Ende Smoke-Test (Playwright) und Test auf beiden echten Geräten.
 
-## 11. Risiken und offene Punkte
+## 12. Risiken und offene Punkte
 
 - **iOS-Speicher**: Jede Home-Bildschirm-App hat eigenen Speicher, und Safari kann Website-Daten löschen. Abgesichert durch den Sync, der bei Leerstand alles neu lädt.
 - **Größe der Geodaten**: Admin-1 und Ortsliste müssen klein genug für mobiles Laden sein (Ziel: < 5 MB gesamt, Regionen nachladen).
 - **Token-Ablauf**: Erinnerung in der App, Anleitung zum Erneuern in der README.
 - **GitHub-API-Limit**: 5.000 Anfragen pro Stunde mit Token, für zwei Personen unkritisch.
 - **Namensnennung**: OpenFreeMap/OSM und GeoNames müssen in der App unter „Info“ genannt werden.
+- **Termin**: Die Kreuzfahrt beginnt am 05.02.2027. Phase 1–3 sollten bis Mitte Januar fertig und auf beiden Handys getestet sein.
+- **Wo ist der Plan „führend“?** Vorschlag: Bis zur Abreise wird in Claude geplant und neu importiert, ab der Abreise nur noch in der App geändert. Erneuter Import überschreibt Änderungen an Tagestexten und Ablauf, nicht aber Häkchen.
