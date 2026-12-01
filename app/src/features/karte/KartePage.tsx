@@ -15,6 +15,23 @@ export default function KartePage() {
   const nav = useNavigate();
   const alle = useMemo(() => sichtbareReisen(daten), [daten]);
   const [ansicht, setAnsicht] = useState<Ansicht>('alle');
+  // Steuerung ausblenden, damit die Karte frei ist (wird auf dem Gerät gemerkt)
+  const [frei, setFrei] = useState(() => {
+    try {
+      return localStorage.getItem('weltreise:karte-frei') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const freiUmschalten = () => {
+    const neu = !frei;
+    setFrei(neu);
+    try {
+      localStorage.setItem('weltreise:karte-frei', neu ? '1' : '0');
+    } catch {
+      /* egal */
+    }
+  };
   const [modus, setModus] = useState<KartenModus>('laender');
   const [land, setLand] = useState<string | null>(null);
   const [ort, setOrt] = useState<{ reiseId: string; name: string } | null>(null);
@@ -76,7 +93,10 @@ export default function KartePage() {
         onLand={setLand}
         onOrt={(reiseId, name) => setOrt({ reiseId, name })}
       />
-      <div className="karte-kopf">
+      <button className={`karte-auge ${frei ? 'frei' : ''}`} onClick={freiUmschalten} aria-label={frei ? 'Steuerung einblenden' : 'Steuerung ausblenden'} aria-pressed={frei}>
+        {frei ? '☰' : '✕'}
+      </button>
+      <div className={`karte-kopf ${frei ? 'versteckt' : ''}`}>
         <div className="zaehler" aria-label="Anzahl Länder">
           <div>
             <b>{zahlen.zusammen}</b>

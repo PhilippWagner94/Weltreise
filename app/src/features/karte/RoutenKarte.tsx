@@ -5,6 +5,7 @@ import { land as findeLand } from '../../data/laender';
 import { FARBE } from '../../lib/kategorien';
 import { rahmen, routenOrte, type Abschnitt } from '../../lib/route';
 import { reiseLaender } from '../../lib/kategorien';
+import { alleLieblingsorte, lieblingsIcon } from '../../lib/unterwegs';
 import { laenderEbenen, ladeStil, neueKarte } from './stil';
 
 function farbe(r: Reise): string {
@@ -89,6 +90,21 @@ export function RoutenKarte({ reise, teile, hoehe = 320 }: { reise: Reise; teile
         .setPopup(new maplibregl.Popup({ offset: 14, closeButton: false }).setText(s.ort.name))
         .addTo(m);
     });
+
+    // Lieblingsorte mit Position als kleine Symbole
+    for (const l of alleLieblingsorte(reise)) {
+      if (l.ort.lat === undefined) continue;
+      const el = document.createElement('div');
+      el.className = 'lieblings-pin';
+      el.textContent = lieblingsIcon(l.ort.kategorie);
+      el.title = l.ort.name;
+      marker.current.push(
+        new maplibregl.Marker({ element: el })
+          .setLngLat([l.ort.lng!, l.ort.lat])
+          .setPopup(new maplibregl.Popup({ offset: 12, closeButton: false }).setText(l.ort.name))
+          .addTo(m),
+      );
+    }
 
     // Ausschnitt: Route, sonst die Länder der Reise
     const punkte: [number, number][] = teile.length

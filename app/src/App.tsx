@@ -12,6 +12,8 @@ import RueckblickPage from './features/statistik/RueckblickPage';
 import TagPage from './features/reiseplan/TagPage';
 import TagBearbeitenPage from './features/reiseplan/TagBearbeitenPage';
 import WuenschePage from './features/wuensche/WuenschePage';
+import AusgabenPage from './features/unterwegs/AusgabenPage';
+import TagebuchPage from './features/unterwegs/TagebuchPage';
 import { setzeEinstellungen, useEinstellungen } from './store/store';
 import { starteAutoSync, tageBisAblauf, useSync } from './store/sync';
 
@@ -58,6 +60,8 @@ export default function App() {
           <Route path="/reise/:id/bearbeiten" element={<ReisePage />} />
           <Route path="/reise/:id/tag/:tagId" element={<TagPage />} />
           <Route path="/reise/:id/tag/:tagId/bearbeiten" element={<TagBearbeitenPage />} />
+          <Route path="/reise/:id/ausgaben" element={<AusgabenPage />} />
+          <Route path="/reise/:id/tagebuch" element={<TagebuchPage />} />
           <Route path="/wuensche" element={<WuenschePage />} />
           <Route path="/statistik" element={<StatistikPage />} />
           <Route path="/rueckblick/:jahr" element={<RueckblickPage />} />

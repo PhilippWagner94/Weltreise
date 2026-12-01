@@ -1,12 +1,15 @@
 import { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, Page, Section } from '../../components/ui';
+import { Button, Card, List, Page, Row, Section } from '../../components/ui';
 import { landName } from '../../data/laender';
 import { reiseLaender } from '../../lib/kategorien';
 import { abschnitte, routenOrte, vmIcon } from '../../lib/route';
 import { useDaten } from '../../store/store';
 import { RoutenKarte } from '../karte/RoutenKarte';
 import { PlanAbschnitt } from '../reiseplan/PlanAbschnitt';
+import { Lieblingsorte } from '../unterwegs/Lieblingsorte';
+import { aktiv, ausgabenUebersicht } from '../../lib/unterwegs';
+import { euro } from '../reiseplan/anzeige';
 import { useSeewege } from '../karte/useSeewege';
 import { werText, zeitText } from './anzeige';
 import { stationZeit } from './Stationen';
@@ -53,6 +56,23 @@ export default function ReiseDetailPage() {
         {km > 0 ? <span className="muted"> · ca. {km.toLocaleString('de-DE')} km</span> : null}
       </p>
 
+      <List>
+        <Row
+          title="💶 Ausgaben"
+          sub={(() => {
+            const u = ausgabenUebersicht(reise);
+            if (!u.ausgaben.length) return u.budget ? `Budget ${euro(u.budget)}` : 'Kosten erfassen und aufteilen';
+            return `${euro(u.summe)}${u.budget ? ` von ${euro(u.budget)}` : ''} · ${u.ausgaben.length === 1 ? '1 Eintrag' : `${u.ausgaben.length} Einträge`}`;
+          })()}
+          to={`/reise/${reise.id}/ausgaben`}
+        />
+        <Row
+          title="📔 Tagebuch"
+          sub={aktiv(reise.tagebuch).length ? (aktiv(reise.tagebuch).length === 1 ? '1 Eintrag' : `${aktiv(reise.tagebuch).length} Einträge`) : 'Erlebnisse festhalten'}
+          to={`/reise/${reise.id}/tagebuch`}
+        />
+      </List>
+
       {reise.plan ? <PlanAbschnitt reise={reise} /> : null}
 
       {orte.length ? (
@@ -87,6 +107,9 @@ export default function ReiseDetailPage() {
           </button>
         </Card>
       )}
+
+      <Section title="⭐ Lieblingsorte" />
+      <Lieblingsorte reise={reise} />
 
       {reise.notiz ? (
         <>

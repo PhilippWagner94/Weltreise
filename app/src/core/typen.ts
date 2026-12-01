@@ -29,6 +29,7 @@ export interface Reise extends Basis {
   stationen: Station[];
   notiz?: string;
   packliste: CheckItem[];
+  /** geplantes Budget in Euro (gesamt) und Ausgaben unterwegs */
   budget?: { geplant?: number; ausgaben: Ausgabe[] };
   tagebuch: TagebuchEintrag[];
   plan?: Reiseplan;
@@ -68,27 +69,42 @@ export type LieblingsortKategorie =
   | 'kultur'
   | 'sonstiges';
 
-export interface Lieblingsort {
+/** Gemeinsame Felder für Einträge, die einzeln abgeglichen werden (Ausgaben, Tagebuch, Lieblingsorte). */
+export interface Eintrag {
   id: string;
+  /** ISO-Zeitpunkt der letzten Änderung */
+  geaendert?: string;
+  /** gelöscht (Grabstein) */
+  geloescht?: true;
+}
+
+export interface Lieblingsort extends Eintrag {
   name: string;
   kategorie: LieblingsortKategorie;
   lat?: number;
   lng?: number;
   notiz?: string;
+  von?: Person;
 }
 
-export interface Ausgabe {
-  id: string;
+export type AusgabeKategorie = 'unterkunft' | 'transport' | 'essen' | 'aktivitaet' | 'einkauf' | 'sonstiges';
+
+export interface Ausgabe extends Eintrag {
   text: string;
   betrag: Betrag;
-  kategorie?: string;
+  kategorie?: AusgabeKategorie;
+  /** ISO-Datum */
+  datum?: string;
+  /** wer bezahlt hat */
+  von?: Person;
 }
 
-export interface TagebuchEintrag {
-  id: string;
+export interface TagebuchEintrag extends Eintrag {
   datum: string;
   von: Person;
   text: string;
+  /** Station, zu der der Eintrag gehört */
+  stationId?: string;
 }
 
 /** 0 = eher nicht, 1 = vielleicht, 2 = gerne, 3 = unbedingt */

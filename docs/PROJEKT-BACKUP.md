@@ -12,6 +12,17 @@ Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Ka
 
 ## Versionen
 
+### 0.7.0 (01.12.2026) – Unterwegs: Ausgaben, Tagebuch, Lieblingsorte
+**Neu**
+- Karte: Knopf oben rechts (✕ / ☰) blendet Zähler, Filter, Ansicht-Umschalter und Zeitreise aus bzw. ein; wird pro Gerät gemerkt. Offline-Hinweis sitzt darunter.
+- Reise: Abschnitt „Unterwegs“ direkt unter der Karte mit 💶 Ausgaben und 📔 Tagebuch; ⭐ Lieblingsorte weiter unten.
+- **Ausgaben** `/reise/:id/ausgaben`: Betrag, Datum (heute während der Reise, sonst erster Reisetag), Währung (EUR, Kurse aus dem Plan oder beliebiges Kürzel), Wofür, Kategorie (Unterkunft, Transport, Essen & Trinken, Ausflüge & Eintritt, Einkäufe, Sonstiges), bezahlt von. Summe in Euro (Beträge ohne Kurs separat), Budget mit Balken, Aufteilung nach Kategorie, „Ausgleich bei halbe-halbe“.
+- **Tagebuch** `/reise/:id/tagebuch`: Einträge pro Tag mit Autor (farbig), Ort des Tages aus den Stationen.
+- **Lieblingsorte**: pro Station mit Art (Essen, Café, Bar, Unterkunft, Strand, Natur, Aussicht, Kultur, Sonstiges), Notiz und optional Position (Karte antippen). Mit Position als Symbol auf der Routenkarte.
+- Abgleich: Ausgaben, Tagebuch und Lieblingsorte werden pro Eintrag zusammengeführt (Vereinigung, neuere Änderung gewinnt, Löschen als Grabstein), gleichzeitiges Erfassen auf beiden Handys verliert nichts.
+- 78 Tests
+
+
 ### 0.6.0 (01.12.2026) – Wünsche, Rückblick, Regionen
 **Neu**
 - Tab **✨ Wünsche**: Ziel (Land oder Ort, Offline- und Online-Suche) mit eigener Bewertung anlegen (🙅 eher nicht · 🤔 vielleicht · 😊 gerne · 😍 unbedingt). Bereiche: „Neu von … – was meinst du?“ (Bewertung des anderen bleibt verborgen, bis man selbst bewertet hat), ❤️ Matches (beide ≥ gerne, stärkste zuerst), „Wartet auf …“, „Diesmal kein Match“. Hinweise „Franzi war schon dort“ und „geplant ✓“. Detail: Bewertung ändern, Notiz, **Als Reise planen** (legt geplante Reise an und öffnet sie), löschen.
@@ -80,7 +91,7 @@ Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Ka
 - Mehr: Ich bin, Datei teilen (Teilen-Menü, sonst Download), Datei einlesen mit Zusammenführen und Rückmeldung
 - Logik mit Tests (18): Kategorien, Zusammenführen, Sync-Datei, Länder-Suche, Umwandlung der alten Länderliste
 
-**Nächste Phasen** (Stand 0.6.0): 1–5 ✓ · 6 Wünsche ✓, Packliste ✓ (über Reiseplan), offen: Budget/Ausgaben · 7 Tagebuch/Lieblingsorte · später Fotos
+**Stand 0.7.0:** alle Phasen 1–7 aus dem Konzept umgesetzt · später evtl. Fotos
 
 ## Konventionen
 - Fachlogik in `src/lib/` als reine Funktionen mit `*.test.ts`, Oberfläche dünn in `src/features/<bereich>/`
