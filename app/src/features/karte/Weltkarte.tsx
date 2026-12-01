@@ -5,6 +5,7 @@ import { LAENDER } from '../../data/laender';
 import type { Reise } from '../../core/typen';
 import { farbeFuer, reiseFarbe, type Ansicht, type LandInfo } from '../../lib/kategorien';
 import { abschnitte, routenOrte } from '../../lib/route';
+import type { RegionenGeo } from '../../lib/regionen';
 import { laenderEbenen, ladeStil, neueKarte } from './stil';
 
 function farbAusdruck(infos: Map<string, LandInfo>, ansicht: Ansicht): ExpressionSpecification | string {
@@ -32,7 +33,7 @@ function kleineLaenderDaten(infos: Map<string, LandInfo>, ansicht: Ansicht): Geo
   };
 }
 
-export type KartenModus = 'laender' | 'orte';
+export type KartenModus = 'laender' | 'regionen' | 'orte';
 
 /** Orte und Routen aller sichtbaren Reisen (Orte-Ansicht). */
 function orteDaten(reisen: Reise[]): { punkte: GeoJSONSourceSpecification['data']; linien: GeoJSONSourceSpecification['data'] } {
@@ -63,8 +64,11 @@ export function Weltkarte({
   ansicht,
   modus = 'laender',
   reisen = [],
+  regionen,
+  ausschnitt,
   onLand,
   onOrt,
+  onRegion,
 }: {
   infos: Map<string, LandInfo>;
   ansicht: Ansicht;
@@ -73,6 +77,11 @@ export function Weltkarte({
   reisen?: Reise[];
   onLand: (id: string) => void;
   onOrt?: (reiseId: string, name: string) => void;
+  /** Regionen-Ansicht: Flächen und Kategorien je Region */
+  regionen?: { geo: RegionenGeo; infos: Map<string, LandInfo> };
+  onRegion?: (id: string, name: string) => void;
+  /** Kartenausschnitt [[West, Süd], [Ost, Nord]], z. B. für den Jahresrückblick */
+  ausschnitt?: [[number, number], [number, number]] | null;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const karte = useRef<maplibregl.Map | null>(null);
@@ -82,6 +91,9 @@ export function Weltkarte({
   onLandRef.current = onLand;
   const onOrtRef = useRef(onOrt);
   onOrtRef.current = onOrt;
+  const onRegionRef = useRef(onRegion);
+  onRegionRef.current = onRegion;
+  const regionenGeladen = useRef<RegionenGeo | null>(null);
 
   // Karte einmalig anlegen
   useEffect(() => {
@@ -108,6 +120,29 @@ export function Weltkarte({
             'circle-stroke-width': 1.5,
           },
         });
+
+        // Regionen-Ansicht (Daten kommen erst beim ersten Umschalten)
+        m.addSource('regionen', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        m.addLayer(
+          {
+            id: 'regionen-flaeche',
+            type: 'fill',
+            source: 'regionen',
+            layout: { visibility: 'none' },
+            paint: { 'fill-color': 'rgba(0,0,0,0)', 'fill-opacity': 0.65 },
+          },
+          'laender-linie',
+        );
+        m.addLayer(
+          {
+            id: 'regionen-linie',
+            type: 'line',
+            source: 'regionen',
+            layout: { visibility: 'none' },
+            paint: { 'line-color': '#5c6b7a', 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.2, 6, 0.8], 'line-opacity': 0.5 },
+          },
+          'laender-linie',
+        );
 
         // Orte-Ansicht: Routen und Orte aller Reisen
         m.addSource('orte-linien', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -145,6 +180,13 @@ export function Weltkarte({
             onOrtRef.current(ort.properties.reiseId as string, ort.properties.name as string);
             return;
           }
+          if (m.getLayoutProperty('regionen-flaeche', 'visibility') === 'visible' && onRegionRef.current) {
+            const r = m.queryRenderedFeatures(e.point, { layers: ['regionen-flaeche'] })[0];
+            if (r) {
+              onRegionRef.current(r.properties.id as string, r.properties.name as string);
+              return;
+            }
+          }
           const f = m.queryRenderedFeatures(e.point, { layers: ['klein-punkt', 'laender-flaeche'] })[0];
           const id = f?.properties?.id as string | undefined;
           if (id) onLandRef.current(id);
@@ -171,13 +213,38 @@ export function Weltkarte({
     (m.getSource('klein') as maplibregl.GeoJSONSource).setData(kleineLaenderDaten(infos, ansicht));
   }, [bereit, infos, ansicht]);
 
+  // Ausschnitt setzen (Jahresrückblick)
+  useEffect(() => {
+    const m = karte.current;
+    if (!bereit || !m || !ausschnitt) return;
+    const [[w, sd], [o, n]] = ausschnitt;
+    if (o - w < 1 && n - sd < 1) m.jumpTo({ center: [(w + o) / 2, (sd + n) / 2], zoom: 4 });
+    else m.fitBounds(ausschnitt, { padding: 40, maxZoom: 4, duration: 0 });
+  }, [bereit, ausschnitt]);
+
+  // Regionen-Ansicht
+  useEffect(() => {
+    const m = karte.current;
+    if (!bereit || !m) return;
+    const an = modus === 'regionen' && !!regionen;
+    m.setLayoutProperty('regionen-flaeche', 'visibility', an ? 'visible' : 'none');
+    m.setLayoutProperty('regionen-linie', 'visibility', an ? 'visible' : 'none');
+    if (!an) return;
+    if (regionenGeladen.current !== regionen!.geo) {
+      (m.getSource('regionen') as maplibregl.GeoJSONSource).setData(regionen!.geo as unknown as GeoJSONSourceSpecification['data']);
+      regionenGeladen.current = regionen!.geo;
+    }
+    m.setPaintProperty('regionen-flaeche', 'fill-color', farbAusdruck(regionen!.infos, ansicht));
+  }, [bereit, modus, regionen, ansicht]);
+
   // Orte-Ansicht ein-/ausblenden; Länder bleiben blass im Hintergrund
   useEffect(() => {
     const m = karte.current;
     if (!bereit || !m) return;
     const orte = modus === 'orte';
-    m.setPaintProperty('laender-flaeche', 'fill-opacity', orte ? 0.25 : 0.62);
-    m.setLayoutProperty('klein-punkt', 'visibility', orte ? 'none' : 'visible');
+    const blass = modus !== 'laender';
+    m.setPaintProperty('laender-flaeche', 'fill-opacity', blass ? 0.22 : 0.62);
+    m.setLayoutProperty('klein-punkt', 'visibility', blass ? 'none' : 'visible');
     m.setLayoutProperty('orte-punkt', 'visibility', orte ? 'visible' : 'none');
     m.setLayoutProperty('orte-linie', 'visibility', orte ? 'visible' : 'none');
     if (orte) {

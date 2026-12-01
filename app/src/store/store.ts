@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { LEER, type Person, type Reise, type Zustand } from '../core/typen';
+import { LEER, type Interesse, type Ort, type Person, type Reise, type Wunsch, type Zustand } from '../core/typen';
+import { bewerte } from '../lib/wuensche';
 import { grabsteineAufraeumen, zusammenfuehren, type MergeErgebnis } from '../lib/merge';
 import { planAenderung, setzeHaken, type Bereich, type PlanAenderung } from '../lib/reiseplan';
 
@@ -181,4 +182,35 @@ export function vorschau(fremd: Zustand): { ergebnis: MergeErgebnis; zeilen: Vor
 export function reiseAendern(reiseId: string, f: (r: Reise) => Reise) {
   const r = daten.reisen.find((x) => x.id === reiseId);
   if (r) reiseSpeichern(f(r));
+}
+
+// ---------- Wünsche ----------
+
+function wunschSpeichern(w: Wunsch) {
+  const neu = { ...w, ...stempel() };
+  speichereDaten({ ...daten, wuensche: [...daten.wuensche.filter((x) => x.id !== w.id), neu] });
+  lokalGeaendert();
+}
+
+/** Neuer Wunsch mit der eigenen Bewertung. */
+export function wunschAnlegen(ziel: Ort, wert: Interesse): Wunsch {
+  const ich = einstellungen.ich ?? 'philipp';
+  const w = bewerte({ id: neueId(), geaendert: '', geaendertVon: ich, ziel, interesse: {}, von: ich }, ich, wert);
+  wunschSpeichern(w);
+  return w;
+}
+
+export function wunschBewerten(id: string, wert: Interesse) {
+  const w = daten.wuensche.find((x) => x.id === id);
+  if (w) wunschSpeichern(bewerte(w, einstellungen.ich ?? 'philipp', wert));
+}
+
+export function wunschAendern(id: string, teil: Partial<Pick<Wunsch, 'notiz'>>) {
+  const w = daten.wuensche.find((x) => x.id === id);
+  if (w) wunschSpeichern({ ...w, ...teil });
+}
+
+export function wunschLoeschen(id: string) {
+  const w = daten.wuensche.find((x) => x.id === id);
+  if (w) wunschSpeichern({ ...w, geloescht: true });
 }

@@ -5,6 +5,7 @@ import { Empty, List, Page, Row, Section } from '../../components/ui';
 import { landName } from '../../data/laender';
 import { FARBE } from '../../lib/kategorien';
 import { berechneStatistik, type Punkt } from '../../lib/statistik';
+import { jahreMitReisen } from '../../lib/rueckblick';
 import { useDaten } from '../../store/store';
 
 const zahl = (n: number) => n.toLocaleString('de-DE');
@@ -23,6 +24,7 @@ function ortText(p: Punkt): string {
 export default function StatistikPage() {
   const daten = useDaten();
   const s = useMemo(() => berechneStatistik(daten.reisen), [daten]);
+  const rueckblickJahre = useMemo(() => jahreMitReisen(daten.reisen), [daten]);
 
   if (!s.laender.gesamt) {
     return (
@@ -120,6 +122,19 @@ export default function StatistikPage() {
             }}
           />
           <p className="muted small fussnote">Länder, in denen der erste von euch in diesem Jahr zum ersten Mal war.</p>
+        </>
+      ) : null}
+
+      {rueckblickJahre.length ? (
+        <>
+          <Section title="Jahresrückblick" />
+          <div className="jahr-chips">
+            {rueckblickJahre.map((j) => (
+              <Link key={j} to={`/rueckblick/${j}`} className="chip-btn">
+                {j}
+              </Link>
+            ))}
+          </div>
         </>
       ) : null}
 

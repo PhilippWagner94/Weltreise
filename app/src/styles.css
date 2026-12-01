@@ -259,6 +259,8 @@ body,
 }
 input[type='text'],
 input[type='search'],
+input[type='password'],
+input:not([type]),
 input[type='number'],
 input[type='date'],
 input[type='time'],
@@ -1216,4 +1218,140 @@ button.link.rot {
   width: 100%;
   accent-color: var(--primary);
   height: 28px;
+}
+
+/* Wünsche */
+.wuensche {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wunsch,
+.wunsch-karte {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 15px;
+}
+.wunsch-karte {
+  flex-direction: column;
+  align-items: stretch;
+  margin-bottom: 8px;
+}
+.wunsch-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.wunsch-rechts {
+  flex: none;
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+.wunsch-rechts.match {
+  background: color-mix(in srgb, #d6336c 14%, var(--card));
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.bewertung {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 6px 0;
+}
+.bewertung button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 8px 2px;
+  font-size: 12px;
+}
+.bewertung button span {
+  font-size: 22px;
+}
+.bewertung button.an {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  font-weight: 650;
+}
+
+/* Rückblick */
+.jahr-blaettern {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.jahr-blaettern b {
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.jahr-blaettern button {
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-size: 16px;
+  font-weight: 600;
+  min-width: 70px;
+  min-height: 40px;
+}
+.jahr-blaettern button:last-child {
+  text-align: right;
+}
+.jahr-blaettern button:disabled {
+  visibility: hidden;
+}
+.rueckblick-karte {
+  position: relative;
+  height: 280px;
+  margin: 0 -14px;
+  background: #0b1d33;
+}
+.kacheln.vier {
+  grid-template-columns: repeat(4, 1fr);
+}
+.kacheln.vier .kachel b {
+  font-size: 22px;
+}
+.neu-liste,
+.jahr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.jahr-chips a {
+  text-decoration: none;
+}
+.neu-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+.neu-chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.erinnerung {
+  border-left-color: #7048e8;
 }

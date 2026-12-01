@@ -46,6 +46,11 @@ export interface Filter {
  * zusammen > beide getrennt > nur Franzi > nur Philipp > geplant.
  */
 export function laenderInfos(reisen: Reise[], filter: Filter = {}): Map<string, LandInfo> {
+  return infosNach(reisen, reiseLaender, filter);
+}
+
+/** Wie laenderInfos, aber mit beliebigem Schlüssel je Reise (z. B. Regionen). */
+export function infosNach(reisen: Reise[], schluessel: (r: Reise) => string[], filter: Filter = {}): Map<string, LandInfo> {
   const infos = new Map<string, LandInfo>();
   const hole = (id: string): LandInfo => {
     let i = infos.get(id);
@@ -66,7 +71,7 @@ export function laenderInfos(reisen: Reise[], filter: Filter = {}): Map<string, 
     if (r.geloescht) continue;
     const jahr = reiseJahr(r);
     if (filter.bisJahr !== undefined && r.status === 'war' && jahr !== undefined && jahr > filter.bisJahr) continue;
-    for (const land of reiseLaender(r)) {
+    for (const land of schluessel(r)) {
       const i = hole(land);
       i.reisen.push(r.id);
       if (r.status === 'geplant') {

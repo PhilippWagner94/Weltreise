@@ -12,6 +12,17 @@ Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Ka
 
 ## Versionen
 
+### 0.6.0 (01.12.2026) – Wünsche, Rückblick, Regionen
+**Neu**
+- Tab **✨ Wünsche**: Ziel (Land oder Ort, Offline- und Online-Suche) mit eigener Bewertung anlegen (🙅 eher nicht · 🤔 vielleicht · 😊 gerne · 😍 unbedingt). Bereiche: „Neu von … – was meinst du?“ (Bewertung des anderen bleibt verborgen, bis man selbst bewertet hat), ❤️ Matches (beide ≥ gerne, stärkste zuerst), „Wartet auf …“, „Diesmal kein Match“. Hinweise „Franzi war schon dort“ und „geplant ✓“. Detail: Bewertung ändern, Notiz, **Als Reise planen** (legt geplante Reise an und öffnet sie), löschen.
+- Abgleich der Wünsche je Person (`bewertet`-Zeitstempel), gleichzeitiges Bewerten verliert nichts.
+- **Jahresrückblick** `/rueckblick/:jahr` (aus der Statistik): Karte des Jahres, Reisen, Länder, neue Länder, km bzw. Reisetage, „Zum ersten Mal“ mit Punkten je Person, Reisen des Jahres, Blättern zwischen Jahren.
+- **Heute vor X Jahren** auf der Weltkarte (Reisen mit genauem Zeitraum, Ort des Tages aus den Stationen), zusätzlich zum Countdown.
+- **Regionen-Ansicht** (Länder · Regionen · Orte): Natural Earth Admin-1, 4.596 Regionen (`public/geo/regionen.geojson`, 2,1 MB, gzip 0,6 MB, lädt erst beim Umschalten). Orte werden per Punkt-in-Polygon zugeordnet (Küstenorte knapp außerhalb → nächste Region des Landes bis ca. 30 km). Antippen zeigt die Reisen dort.
+- Passwortfelder gestylt (Token-Eingabe)
+- 74 Tests
+
+
 ### 0.5.0 (01.12.2026) – Pläne bearbeiten, Orte-Ansicht, Zeitreise
 **Neu**
 - Checklisten (Tag, Vorbereitung, Packliste): Punkte in der App ergänzen (`eigen: true`), umbenennen (✎) und löschen (Grabstein `geloescht`). Pro Punkt gewinnt beim Abgleich die neuere Änderung; eigene Punkte überleben das Einlesen einer neuen Plan-Fassung.
@@ -69,7 +80,7 @@ Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Ka
 - Mehr: Ich bin, Datei teilen (Teilen-Menü, sonst Download), Datei einlesen mit Zusammenführen und Rückmeldung
 - Logik mit Tests (18): Kategorien, Zusammenführen, Sync-Datei, Länder-Suche, Umwandlung der alten Länderliste
 
-**Nächste Phasen** (Stand 0.5.0): 3 Reisepläne ✓ · 4 Orte-Ansicht ✓, offen: Regionen-Ansicht (Bundesländer/Staaten) · 5 Statistik ✓, Zeitregler ✓, offen: Jahresrückblick, „Heute vor X Jahren“ · 6 Wünsche/Packliste/Budget · 7 Tagebuch/Lieblingsorte
+**Nächste Phasen** (Stand 0.6.0): 1–5 ✓ · 6 Wünsche ✓, Packliste ✓ (über Reiseplan), offen: Budget/Ausgaben · 7 Tagebuch/Lieblingsorte · später Fotos
 
 ## Konventionen
 - Fachlogik in `src/lib/` als reine Funktionen mit `*.test.ts`, Oberfläche dünn in `src/features/<bereich>/`

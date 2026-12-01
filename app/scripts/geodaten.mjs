@@ -4,6 +4,7 @@
 //           und public/geo/orte.json (rund 7.300 Orte mit deutschen Namen für die Offline-Suche)
 // Seewege: Eurostat-Seewegenetz „marnet“ (EUPL 1.2, über das npm-Paket searoute-js, MIT)
 //           → public/geo/seewege.json als kompakter Graph für Schiffsrouten
+// Regionen: Natural Earth 1:10m Admin-1 (Bundesländer, Staaten, Provinzen) → public/geo/regionen.geojson
 //
 // Aufruf: npm run geodaten  (lädt die Rohdaten einmal nach scripts/.cache)
 
@@ -30,6 +31,7 @@ async function lade(datei) {
 }
 const roh = await lade('ne_10m_admin_0_countries.geojson');
 const rohOrte = await lade('ne_10m_populated_places.geojson');
+const rohRegionen = await lade('ne_10m_admin_1_states_provinces.geojson');
 const rohSee = path.join(cache, 'marnet_densified.json');
 if (!fs.existsSync(rohSee)) {
   console.log('Lade Seewege (searoute-js) …');
@@ -202,6 +204,29 @@ if (kn.length / 2 < 5000) {
   process.exit(1);
 }
 
+// Regionen: id = ISO 3166-2 (sonst Natural-Earth-Code), Name deutsch, Land = unser Ländercode
+const regRoh = JSON.parse(fs.readFileSync(rohRegionen, 'utf8'));
+const regFeatures = [];
+const regIds = new Set();
+for (const f of regRoh.features) {
+  const p = f.properties;
+  const land = gebiet.get(p.adm0_a3);
+  if (!land || !f.geometry) continue;
+  let id = p.iso_3166_2 && !p.iso_3166_2.endsWith('~') && !p.iso_3166_2.includes('-X') ? p.iso_3166_2 : p.adm1_code;
+  if (regIds.has(id)) id = `${id}#${p.adm1_code}`;
+  regIds.add(id);
+  regFeatures.push({ type: 'Feature', properties: { id, name: (p.name_de || p.name || p.gn_name || id).trim(), land }, geometry: f.geometry });
+}
+const regAus = await mapshaper.applyCommands(
+  '-i regionen.geojson -simplify 5% keep-shapes -o regionen.geojson precision=0.001 format=geojson',
+  { 'regionen.geojson': JSON.stringify({ type: 'FeatureCollection', features: regFeatures }) },
+);
+const regionenJson = regAus['regionen.geojson'].toString();
+if (regFeatures.length < 4000) {
+  console.error(`zu wenige Regionen: ${regFeatures.length}`);
+  process.exit(1);
+}
+
 const sortiert = [...liste.values()]
   .map(({ haupt, ...rest }) => rest)
   .sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -212,11 +237,13 @@ fs.writeFileSync(path.join(appDir, 'public/geo/laender.geojson'), geojson);
 fs.writeFileSync(path.join(appDir, 'src/data/laender.json'), JSON.stringify(sortiert, null, 0));
 const orteJson = JSON.stringify(orte);
 fs.writeFileSync(path.join(appDir, 'public/geo/orte.json'), orteJson);
+fs.writeFileSync(path.join(appDir, 'public/geo/regionen.geojson'), regionenJson);
 const seeJson = JSON.stringify(seewege);
 fs.writeFileSync(path.join(appDir, 'public/geo/seewege.json'), seeJson);
 console.log(
   `laender.geojson: ${(geojson.length / 1024).toFixed(0)} KB, ${ergebnis.features.length} Flächen · ` +
     `laender.json: ${sortiert.length} Länder, davon ${sortiert.filter((l) => l.klein).length} klein · ` +
     `orte.json: ${orte.length} Orte, ${(orteJson.length / 1024).toFixed(0)} KB · ` +
-    `seewege.json: ${kn.length / 2} Knoten, ${seewege.e.length / 2} Kanten, ${(seeJson.length / 1024).toFixed(0)} KB`,
+    `seewege.json: ${kn.length / 2} Knoten, ${seewege.e.length / 2} Kanten, ${(seeJson.length / 1024).toFixed(0)} KB · ` +
+    `regionen.geojson: ${regFeatures.length} Regionen, ${(regionenJson.length / 1024).toFixed(0)} KB`,
 );

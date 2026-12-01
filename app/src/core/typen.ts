@@ -91,10 +91,18 @@ export interface TagebuchEintrag {
   text: string;
 }
 
+/** 0 = eher nicht, 1 = vielleicht, 2 = gerne, 3 = unbedingt */
+export type Interesse = 0 | 1 | 2 | 3;
+
 export interface Wunsch extends Basis {
+  /** Land (ohne Koordinaten) oder konkreter Ort */
   ziel: Ort;
-  /** 0 = egal … 3 = unbedingt */
-  interesse: Record<Person, 0 | 1 | 2 | 3>;
+  /** Bewertung je Person; fehlt = noch nicht bewertet */
+  interesse: Partial<Record<Person, Interesse>>;
+  /** Zeitpunkt der letzten Bewertung je Person (für den feldgenauen Abgleich) */
+  bewertet?: Partial<Record<Person, string>>;
+  /** wer den Wunsch angelegt hat */
+  von?: Person;
   notiz?: string;
 }
 

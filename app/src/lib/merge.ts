@@ -1,4 +1,4 @@
-import type { Basis, CheckItem, Reise, Zustand } from '../core/typen';
+import type { Basis, CheckItem, Person, Reise, Wunsch, Zustand } from '../core/typen';
 
 export interface MergeErgebnis {
   zustand: Zustand;
@@ -54,6 +54,19 @@ function mergeReise(gewinner: Reise, anderer: Reise): Reise {
   return r;
 }
 
+/** Bewertungen je Person einzeln abgleichen: die neuere Bewertung jeder Person gewinnt. */
+function mergeWunsch(gewinner: Wunsch, anderer: Wunsch): Wunsch {
+  const interesse = { ...gewinner.interesse };
+  const bewertet = { ...(gewinner.bewertet ?? {}) };
+  for (const p of ['franzi', 'philipp'] as Person[]) {
+    if ((anderer.bewertet?.[p] ?? '') > (bewertet[p] ?? '')) {
+      interesse[p] = anderer.interesse[p];
+      bewertet[p] = anderer.bewertet![p];
+    }
+  }
+  return { ...gewinner, interesse, bewertet };
+}
+
 /** Inhaltlich gleich? (Zeitstempel und Bearbeiter zählen nicht) */
 function gleich(a: Basis, b: Basis): boolean {
   const ohne = ({ geaendert: _g, geaendertVon: _v, ...rest }: Basis) => rest;
@@ -94,7 +107,7 @@ export function zusammenfuehren(lokal: Zustand, fremd: Zustand): MergeErgebnis {
   const z = { neu: 0, geaendert: 0, geloescht: 0 };
   const zustand: Zustand = {
     reisen: mergeListe(lokal.reisen, fremd.reisen, z, mergeReise),
-    wuensche: mergeListe(lokal.wuensche, fremd.wuensche, z),
+    wuensche: mergeListe(lokal.wuensche, fremd.wuensche, z, mergeWunsch),
   };
   return { zustand, ...z };
 }

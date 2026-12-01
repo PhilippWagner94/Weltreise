@@ -1,6 +1,6 @@
 # Weltreise – Konzept
 
-Stand: 01.12.2026 · Status: Version 0.5.0 – Phase 1–3, Reiseverlauf, Statistik, Orte-Ansicht und Zeitreise umgesetzt, siehe PROJEKT-BACKUP.md
+Stand: 01.12.2026 · Status: Version 0.6.0 – Phase 1–5 und Wünsche umgesetzt, offen: Budget, Tagebuch, Lieblingsorte; siehe PROJEKT-BACKUP.md
 
 Eine kleine App für Franzi und Philipp: alle Reisen (allein, zusammen, geplant) auf einer detaillierten Weltkarte, gemeinsam gepflegt und zwischen beiden Handys synchronisiert. Nachfolger des R/Quarto-Skripts `Weltreise.qmd` (Leaflet-Karte mit vier Ebenen).
 

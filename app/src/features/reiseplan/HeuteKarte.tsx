@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { heute, naechsteMitPlan, punktZeit, zeitfensterText } from '../../lib/reiseplan';
 import { sichtbareReisen, useDaten } from '../../store/store';
+import { heuteVor } from '../../lib/rueckblick';
 import { ART_ICON } from './anzeige';
 
 /** Auf der Karte: während einer Reise der heutige Tag, sonst der Countdown zur nächsten Reise mit Plan. */
@@ -36,14 +37,25 @@ export function HeuteKarte() {
   }
 
   const n = naechsteMitPlan(reisen, jetzt);
-  if (n && n.tage <= 120) {
-    return (
-      <Link to={`/reise/${n.reise.id}`} className="heute heute-klein">
-        <span>
-          Noch <b>{n.tage}</b> {n.tage === 1 ? 'Tag' : 'Tage'} bis <b>{n.reise.titel}</b>
-        </span>
-      </Link>
-    );
-  }
-  return null;
+  const erinnerung = heuteVor(reisen, jetzt)[0];
+  return (
+    <>
+      {erinnerung ? (
+        <Link to={`/reise/${erinnerung.reise.id}`} className="heute heute-klein erinnerung">
+          <span>
+            📸 Heute vor {erinnerung.jahre === 1 ? 'einem Jahr' : `${erinnerung.jahre} Jahren`}:{' '}
+            <b>{erinnerung.ort ?? erinnerung.reise.titel}</b>
+            {erinnerung.ort && erinnerung.ort !== erinnerung.reise.titel ? <span className="muted"> · {erinnerung.reise.titel}</span> : null}
+          </span>
+        </Link>
+      ) : null}
+      {n && n.tage <= 120 ? (
+        <Link to={`/reise/${n.reise.id}`} className="heute heute-klein">
+          <span>
+            Noch <b>{n.tage}</b> {n.tage === 1 ? 'Tag' : 'Tage'} bis <b>{n.reise.titel}</b>
+          </span>
+        </Link>
+      ) : null}
+    </>
+  );
 }
