@@ -12,6 +12,21 @@ Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Ka
 
 ## Versionen
 
+### 0.2.0 (01.12.2026) – Reiseverlauf und Phase 2 (GitHub-Abgleich)
+**Neu**
+- Reise-Detailseite mit **Routenkarte**: Länder der Reise eingefärbt, Orte nummeriert, Flüge als Großkreisbogen, Schiff/Fähre/Fußweg gestrichelt, Entfernungen pro Abschnitt und gesamt
+- **Reiseverlauf** im Formular: Orte suchen (Offline-Liste aus Natural Earth, 7.322 Orte mit deutschen Namen, plus Online-Suche über Photon/OpenStreetMap), auf der Karte antippen (Land wird aus den Länderflächen bestimmt, Name per Reverse-Suche vorgeschlagen), „Mein Standort“, Reihenfolge ▲▼, Anreise-Verkehrsmittel, Ankunft/Abreise, Notiz
+- Länder und Orte hängen zusammen: Ort in neuem Land fügt das Land hinzu, Land entfernen entfernt (nach Rückfrage) seine Orte
+- **GitHub-Abgleich** über `Weltreise_privat/reisen.json`: Token-Eingabe mit Verbindungstest (warnt bei öffentlichem Repo oder fehlendem Schreibrecht), automatischer Abgleich beim Start, beim Zurückkehren, 3 s nach eigenen Änderungen, wenn das Internet zurückkommt und alle 5 Minuten; bei Konflikt bis zu zwei Wiederholungen; Commit-Nachricht „Sync von Franzi: 1 neu“
+- Statusanzeige unter Mehr, ⚠️ am Mehr-Tab bei Fehler oder Token-Ablauf in ≤ 30 Tagen
+- Alte Länderliste: 70 Schnell-Reisen aus 54 Ländern als Importdatei (nicht im Repo). Einträge mit gleichem Jahr wie „Gemeinsam“ werden nicht doppelt angelegt. Aliase für Antarktika, Taiwan, Zypern u. a.
+- 36 Tests (neu: Ortssuche, Route/Bögen, GitHub-Abgleich mit nachgebauter API)
+
+**Hinweise**
+- Die Online-Ortssuche schickt nur den Suchtext an photon.komoot.io, keine Reisedaten.
+- Ob GitHub das Ablaufdatum des Tokens an den Browser weitergibt, ist unsicher. Darum kann es beim Verbinden auch von Hand eingetragen werden.
+
+
 ### 0.1.0 (01.12.2026) – Phase 1, Teil 1
 **Neu**
 - Gerüst: React 18, TS strict, Vite 5, PWA, Vitest, Deploy-Workflow (aus Unterrichtsorganizer übernommen, inkl. `ui.tsx`, `Fehlergrenze.tsx`, Stile)
@@ -22,13 +37,10 @@ Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Ka
 - Mehr: Ich bin, Datei teilen (Teilen-Menü, sonst Download), Datei einlesen mit Zusammenführen und Rückmeldung
 - Logik mit Tests (18): Kategorien, Zusammenführen, Sync-Datei, Länder-Suche, Umwandlung der alten Länderliste
 
-**Offen in Phase 1**
-- Import der alten `Länder.xlsx` (Philipp schickt die Datei im Chat → Claude erzeugt daraus eine `*.weltreise.json`, Logik in `lib/alteListe.ts` fertig)
-- Test auf beiden echten Geräten, Grundkarte mit Internet prüfen (in der Entwicklungsumgebung ist OpenFreeMap gesperrt)
-
-**Nächste Phasen**: 2 GitHub-Sync · 3 Reisepläne (vor 05.02.2027) · 4 Reiseverlauf · 5 Statistik · 6 Wünsche/Packliste/Budget · 7 Tagebuch/Lieblingsorte
+**Nächste Phasen** (Stand 0.2.0): 3 Reisepläne (vor 05.02.2027) · 4 Regionen-Ansicht und Orte-Ansicht auf der Weltkarte · 5 Statistik · 6 Wünsche/Packliste/Budget · 7 Tagebuch/Lieblingsorte
 
 ## Konventionen
 - Fachlogik in `src/lib/` als reine Funktionen mit `*.test.ts`, Oberfläche dünn in `src/features/<bereich>/`
 - Testbuild für den Browser-Smoke-Test mit `BASE_PATH=/`, produktiv `/Weltreise/`
-- `window.__karte` gibt im Browser die MapLibre-Karte frei (nur für automatische Tests)
+- `window.__karte`, `__routenkarte`, `__ortkarte` geben im Browser die MapLibre-Karten frei (nur für automatische Tests)
+- Alte Liste neu umwandeln: `npx vite-node scripts/alte-liste.ts zeilen.json aus.weltreise.json` (Ausgabe nie committen)

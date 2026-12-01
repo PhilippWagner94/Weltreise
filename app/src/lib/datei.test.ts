@@ -62,4 +62,10 @@ describe('alte Länderliste', () => {
     expect(reisen[2].jahr).toBeUndefined();
     expect(reisen[3].status).toBe('geplant');
   });
+
+  it('überspringt Einzeleinträge mit demselben Jahr wie „Gemeinsam“', () => {
+    const { reisen } = alteListeUmwandeln([{ Land: 'Oman', Franzi: 2026, Philipp: 2026, Gemeinsam: 2026 }, { Land: 'Japan', Geplant: 2027 }]);
+    expect(reisen.map((r) => r.id)).toEqual(['alt-OMN-zusammen', 'alt-JPN-geplant']);
+    expect(reisen[1].jahr).toBe(2027);
+  });
 });

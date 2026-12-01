@@ -1,41 +1,9 @@
-import maplibregl, { type ExpressionSpecification, type GeoJSONSourceSpecification, type StyleSpecification } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import type maplibregl from 'maplibre-gl';
+import type { ExpressionSpecification, GeoJSONSourceSpecification } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { LAENDER } from '../../data/laender';
 import { FARBE, type Kategorie, type LandInfo } from '../../lib/kategorien';
-
-const STIL_URL = 'https://tiles.openfreemap.org/styles/liberty';
-const GEO_URL = `${import.meta.env.BASE_URL}geo/laender.geojson`;
-
-/** Ersatzstil ohne Internet: nur Meer und unsere Länderflächen. */
-const ERSATZ_STIL: StyleSpecification = {
-  version: 8,
-  sources: {},
-  layers: [{ id: 'meer', type: 'background', paint: { 'background-color': '#a8cfe0' } }],
-};
-
-async function ladeStil(): Promise<{ stil: StyleSpecification | string; offline: boolean }> {
-  try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 6000);
-    const r = await fetch(STIL_URL, { signal: ctrl.signal });
-    clearTimeout(t);
-    if (!r.ok) throw new Error(String(r.status));
-    const stil = (await r.json()) as StyleSpecification;
-    // Beschriftungen auf Deutsch, wo vorhanden
-    for (const l of stil.layers) {
-      if (l.type === 'symbol' && l.layout?.['text-field']) {
-        const tf = JSON.stringify(l.layout['text-field']);
-        if (tf.includes('name')) {
-          l.layout['text-field'] = ['coalesce', ['get', 'name:de'], ['get', 'name_int'], ['get', 'name']];
-        }
-      }
-    }
-    return { stil, offline: false };
-  } catch {
-    return { stil: ERSATZ_STIL, offline: true };
-  }
-}
+import { laenderEbenen, ladeStil, neueKarte } from './stil';
 
 function farbAusdruck(infos: Map<string, LandInfo>, sichtbar: Set<Kategorie>): ExpressionSpecification | string {
   const paare: string[] = [];
@@ -80,57 +48,12 @@ export function Weltkarte({
     ladeStil().then(({ stil, offline }) => {
       if (abgebrochen || !box.current) return;
       setOffline(offline);
-      const m = new maplibregl.Map({
-        container: box.current,
-        style: stil,
-        center: [-20, 28],
-        zoom: 1.2,
-        minZoom: 0.5,
-        maxZoom: 16,
-        attributionControl: { compact: true },
-        dragRotate: false,
-        pitchWithRotate: false,
-      });
-      m.touchZoomRotate.disableRotation();
+      const m = neueKarte(box.current, stil);
       karte.current = m;
       (window as unknown as { __karte?: maplibregl.Map }).__karte = m; // für automatische Tests
 
-      m.on('style.load', () => {
-        m.setProjection({ type: 'globe' });
-      });
-
       m.on('load', () => {
-        const ersteBeschriftung = m.getStyle().layers.find((l) => l.type === 'symbol')?.id;
-        m.addSource('laender', { type: 'geojson', data: GEO_URL });
-        m.addLayer(
-          {
-            id: 'laender-flaeche',
-            type: 'fill',
-            source: 'laender',
-            paint: { 'fill-color': 'rgba(0,0,0,0)', 'fill-opacity': 0.62 },
-          },
-          ersteBeschriftung,
-        );
-        m.addLayer(
-          {
-            id: 'laender-linie',
-            type: 'line',
-            source: 'laender',
-            paint: {
-              'line-color': offline ? '#ffffff' : '#5c6b7a',
-              'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.3, 5, 1],
-              'line-opacity': 0.6,
-            },
-          },
-          ersteBeschriftung,
-        );
-        if (offline) {
-          // ohne Grundkarte: Land in neutralem Grau unter den Farben
-          m.addLayer(
-            { id: 'land-grund', type: 'fill', source: 'laender', paint: { 'fill-color': '#eef0ea' } },
-            'laender-flaeche',
-          );
-        }
+        laenderEbenen(m, offline);
         m.addSource('klein', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         m.addLayer({
           id: 'klein-punkt',

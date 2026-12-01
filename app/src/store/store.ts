@@ -10,6 +10,12 @@ const KEY_EINST = 'weltreise:einstellungen:v1';
 
 export interface Einstellungen {
   ich?: Person;
+  /** GitHub-Token für Weltreise_privat; bleibt nur auf diesem Gerät */
+  token?: string;
+  /** Ablaufdatum des Tokens (ISO-Datum), von GitHub gemeldet oder selbst eingetragen */
+  tokenAblauf?: string;
+  /** Zeitpunkt des letzten erfolgreichen Abgleichs */
+  letzterAbgleich?: string;
 }
 
 function lies<T>(key: string, fallback: T): T {
@@ -24,6 +30,16 @@ function lies<T>(key: string, fallback: T): T {
 let daten: Zustand = lies(KEY_DATEN, LEER);
 let einstellungen: Einstellungen = lies(KEY_EINST, {});
 const hoerer = new Set<() => void>();
+const aenderungsHoerer = new Set<() => void>();
+
+/** Wird bei jeder Änderung durch die Bedienung aufgerufen (nicht beim Übernehmen fremder Stände). */
+export function beiLokalerAenderung(h: () => void) {
+  aenderungsHoerer.add(h);
+  return () => aenderungsHoerer.delete(h);
+}
+function lokalGeaendert() {
+  for (const h of aenderungsHoerer) h();
+}
 
 function melde() {
   for (const h of hoerer) h();
@@ -61,6 +77,10 @@ export function useEinstellungen(): Einstellungen {
   return useSyncExternalStore(abonniere, () => einstellungen);
 }
 
+export function holeEinstellungen(): Einstellungen {
+  return einstellungen;
+}
+
 export function holeDaten(): Zustand {
   return daten;
 }
@@ -87,6 +107,7 @@ export function reiseSpeichern(r: Reise) {
   const neu = { ...r, ...stempel() };
   const andere = daten.reisen.filter((x) => x.id !== r.id);
   speichereDaten({ ...daten, reisen: [...andere, neu] });
+  lokalGeaendert();
 }
 
 /** Löschen als Grabstein, damit es sich auf das andere Handy überträgt. */
@@ -95,12 +116,15 @@ export function reiseLoeschen(id: string) {
     ...daten,
     reisen: daten.reisen.map((r) => (r.id === id ? { ...r, geloescht: true as const, ...stempel() } : r)),
   });
+  lokalGeaendert();
 }
 
-/** Führt einen fremden Stand (Datei, später GitHub) mit dem lokalen zusammen. */
-export function uebernehmen(fremd: Zustand): MergeErgebnis {
+/** Führt einen fremden Stand (Datei oder GitHub) mit dem lokalen zusammen. */
+export function uebernehmen(fremd: Zustand, quelle: 'datei' | 'github' = 'datei'): MergeErgebnis {
   const e = zusammenfuehren(daten, fremd);
   speichereDaten(grabsteineAufraeumen(e.zustand, new Date()));
+  // Eine eingelesene Datei soll auch beim anderen Handy ankommen
+  if (quelle === 'datei' && e.neu + e.geaendert + e.geloescht > 0) lokalGeaendert();
   return e;
 }
 

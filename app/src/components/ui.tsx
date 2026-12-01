@@ -139,7 +139,7 @@ export function TextField({
   label: string;
   value: string;
   onChange: (v: string) => void;
-  type?: 'text' | 'date' | 'time' | 'search';
+  type?: 'text' | 'date' | 'time' | 'search' | 'password';
   placeholder?: string;
 }) {
   return (

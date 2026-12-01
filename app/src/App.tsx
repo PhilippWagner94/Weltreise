@@ -1,11 +1,14 @@
+import { useEffect } from 'react';
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
 import { Button } from './components/ui';
 import { NAME, PERSONEN } from './core/typen';
 import KartePage from './features/karte/KartePage';
 import MehrPage from './features/mehr/MehrPage';
+import ReiseDetailPage from './features/reisen/ReiseDetailPage';
 import ReisePage from './features/reisen/ReisePage';
 import ReisenPage from './features/reisen/ReisenPage';
 import { setzeEinstellungen, useEinstellungen } from './store/store';
+import { starteAutoSync, tageBisAblauf, useSync } from './store/sync';
 
 const TABS = [
   { to: '/', ico: '🌍', label: 'Karte', end: true },
@@ -29,22 +32,30 @@ function Start() {
 }
 
 export default function App() {
-  const { ich } = useEinstellungen();
+  const { ich, token, tokenAblauf } = useEinstellungen();
+  const sync = useSync();
+  useEffect(() => {
+    if (ich) starteAutoSync();
+  }, [ich]);
   if (!ich) return <Start />;
+  const tage = tageBisAblauf(tokenAblauf);
+  const warnung = sync.status === 'fehler' || (token && tage !== undefined && tage <= 30);
   return (
     <HashRouter>
       <div className="app">
         <Routes>
           <Route path="/" element={<KartePage />} />
           <Route path="/reisen" element={<ReisenPage />} />
-          <Route path="/reise/:id" element={<ReisePage />} />
+          <Route path="/reise/neu" element={<ReisePage />} />
+          <Route path="/reise/:id" element={<ReiseDetailPage />} />
+          <Route path="/reise/:id/bearbeiten" element={<ReisePage />} />
           <Route path="/mehr" element={<MehrPage />} />
           <Route path="*" element={<KartePage />} />
         </Routes>
         <nav className="nav">
           {TABS.map((t) => (
             <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? 'active' : '')}>
-              <span className="ico">{t.ico}</span>
+              <span className="ico">{t.to === '/mehr' && warnung ? '⚠️' : t.ico}</span>
               {t.label}
             </NavLink>
           ))}

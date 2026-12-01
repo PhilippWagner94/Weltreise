@@ -42,10 +42,13 @@ export function alteListeUmwandeln(zeilen: AlteZeile[], von: Person = 'philipp')
       unbekannt.push(String(z.Land));
       continue;
     }
+    const gemeinsamJahr = leer(z.Gemeinsam) ? undefined : jahrAus(z.Gemeinsam);
     for (const s of spalten) {
       const wert = z[s.feld];
       if (leer(wert)) continue;
       const jahr = jahrAus(wert);
+      // Gleiches Jahr wie „Gemeinsam“ = dieselbe Reise, nicht doppelt anlegen
+      if ((s.feld === 'Franzi' || s.feld === 'Philipp') && jahr !== undefined && jahr === gemeinsamJahr) continue;
       reisen.push({
         id: `alt-${land.id}-${s.kuerzel}`,
         geaendert: IMPORT_ZEIT,

@@ -11,6 +11,7 @@ export interface Land {
   /** sehr kleine Fläche → auf der Karte zusätzlich als Punkt */
   klein: boolean;
   alias?: string[];
+  iso2?: string;
 }
 
 export const LAENDER: Land[] = roh as Land[];

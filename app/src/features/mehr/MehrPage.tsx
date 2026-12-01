@@ -1,5 +1,7 @@
-import { useRef } from 'react';
-import { Button, Card, ChipAuswahl, List, Page, Row, Section, useToast } from '../../components/ui';
+import { useRef, useState } from 'react';
+import { bestaetige, Button, Card, ChipAuswahl, List, Page, Row, Section, TextField, useToast } from '../../components/ui';
+import { REPO, SyncFehler, testeVerbindung } from '../../lib/githubSync';
+import { jetztAbgleichen, tageBisAblauf, useSync } from '../../store/sync';
 import { NAME, type Person } from '../../core/typen';
 import { alsDatei, DateiFehler, dateiname, leseDatei } from '../../lib/datei';
 import { holeDaten, setzeEinstellungen, sichtbareReisen, uebernehmen, useDaten, useEinstellungen } from '../../store/store';
@@ -24,6 +26,95 @@ async function teilen(von: Person | undefined): Promise<string> {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
   return 'Datei gespeichert.';
+}
+
+function vorWann(iso?: string): string {
+  if (!iso) return 'noch nie';
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 1) return 'gerade eben';
+  if (min < 60) return `vor ${min} Min.`;
+  const d = new Date(iso);
+  return d.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+}
+
+function GithubAbgleich({ zeige }: { zeige: (t: string) => void }) {
+  const { token, tokenAblauf, letzterAbgleich } = useEinstellungen();
+  const sync = useSync();
+  const [eingabe, setEingabe] = useState('');
+  const [ablaufEingabe, setAblaufEingabe] = useState(tokenAblauf ?? '');
+  const [prueft, setPrueft] = useState(false);
+  const tage = tageBisAblauf(tokenAblauf);
+
+  const verbinden = async () => {
+    setPrueft(true);
+    try {
+      const v = await testeVerbindung(eingabe);
+      setzeEinstellungen({ token: eingabe.trim(), tokenAblauf: v.ablauf ?? (ablaufEingabe || undefined) });
+      setEingabe('');
+      const e = await jetztAbgleichen();
+      zeige(!e ? 'Verbunden.' : e.vonFern.neu ? `Verbunden. ${e.vonFern.neu === 1 ? '1 Reise' : `${e.vonFern.neu} Reisen`} vom anderen Handy übernommen.` : 'Verbunden. Deine Reisen liegen jetzt auch im privaten Repo.');
+    } catch (err) {
+      zeige(err instanceof SyncFehler ? err.message : 'Verbindung fehlgeschlagen.');
+    } finally {
+      setPrueft(false);
+    }
+  };
+
+  if (!token) {
+    return (
+      <Card kind="soft">
+        <p style={{ marginTop: 0 }}>
+          Mit dem gemeinsamen Token gleicht die App automatisch über das private Repo <b>{REPO.name}</b> ab. Der Token bleibt nur auf
+          diesem Gerät.
+        </p>
+        <TextField label="Token (github_pat_…)" type="password" value={eingabe} onChange={setEingabe} />
+        <TextField label="Gültig bis (optional, für die Erinnerung)" type="date" value={ablaufEingabe} onChange={setAblaufEingabe} />
+        <Button block disabled={prueft || !eingabe.trim()} onClick={verbinden}>
+          {prueft ? 'Prüfe …' : 'Verbinden'}
+        </Button>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <List>
+        <Row
+          title={sync.status === 'laeuft' ? 'Gleiche ab …' : sync.status === 'fehler' ? '⚠️ Abgleich fehlgeschlagen' : '✓ Verbunden'}
+          sub={sync.status === 'fehler' ? sync.meldung : `Zuletzt abgeglichen: ${vorWann(letzterAbgleich)}`}
+        />
+        {tokenAblauf ? (
+          <Row
+            title="Token gültig bis"
+            right={new Date(tokenAblauf + 'T12:00:00').toLocaleDateString('de-DE')}
+            sub={tage !== undefined && tage <= 30 ? (tage < 0 ? '⚠️ abgelaufen – bitte erneuern' : `⚠️ läuft in ${tage} Tagen ab – bitte erneuern`) : undefined}
+          />
+        ) : null}
+      </List>
+      <div className="btn-row" style={{ marginTop: 10 }}>
+        <Button
+          disabled={sync.status === 'laeuft'}
+          onClick={async () => {
+            const e = await jetztAbgleichen();
+            if (e) {
+              const n = e.vonFern.neu + e.vonFern.geaendert + e.vonFern.geloescht;
+              zeige(n ? `${n === 1 ? '1 Änderung' : `${n} Änderungen`} vom anderen Handy übernommen.` : e.hochgeladen ? 'Deine Änderungen sind hochgeladen.' : 'Alles aktuell.');
+            }
+          }}
+        >
+          Jetzt abgleichen
+        </Button>
+        <Button
+          kind="secondary"
+          onClick={() => {
+            if (bestaetige('Token von diesem Gerät entfernen? Die Reisen bleiben gespeichert.')) setzeEinstellungen({ token: undefined, tokenAblauf: undefined });
+          }}
+        >
+          Token entfernen
+        </Button>
+      </div>
+    </>
+  );
 }
 
 export default function MehrPage() {
@@ -58,11 +149,14 @@ export default function MehrPage() {
         ]}
       />
 
+      <Section title="Automatischer Abgleich" />
+      <GithubAbgleich zeige={zeige} />
+
       <Section title="Abgleichen per Datei" />
       <Card kind="soft">
         <p style={{ marginTop: 0 }}>
           Schicke deinen Stand als Datei (z. B. per WhatsApp). Beim Einlesen werden beide Stände zusammengeführt, nichts wird
-          doppelt. Der automatische Abgleich über GitHub folgt.
+          doppelt. Praktisch ohne Internet oder als Sicherung.
         </p>
         <div className="btn-row">
           <Button onClick={async () => zeige(await teilen(ich))}>Als Datei teilen</Button>

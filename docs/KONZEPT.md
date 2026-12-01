@@ -1,6 +1,6 @@
 # Weltreise – Konzept
 
-Stand: 01.12.2026 · Status: Phase 1 in Arbeit (Version 0.1.0), siehe PROJEKT-BACKUP.md
+Stand: 01.12.2026 · Status: Version 0.2.0 – Phase 1, 2 und Reiseverlauf umgesetzt, siehe PROJEKT-BACKUP.md
 
 Eine kleine App für Franzi und Philipp: alle Reisen (allein, zusammen, geplant) auf einer detaillierten Weltkarte, gemeinsam gepflegt und zwischen beiden Handys synchronisiert. Nachfolger des R/Quarto-Skripts `Weltreise.qmd` (Leaflet-Karte mit vier Ebenen).
 
@@ -33,7 +33,7 @@ Wie in den anderen Apps (siehe `Allgemein/app-learnings.md`):
   - Grundkarte: Vektor-Kacheln von **OpenFreeMap** (kein API-Schlüssel, OSM-Daten, Namensnennung nötig)
   - Länderflächen: **Natural Earth** Admin-0 (gemeinfrei), vereinfacht per mapshaper, mit ISO-Codes
   - Regionen: Natural Earth Admin-1 (Bundesländer, US-Staaten, Provinzen), vereinfacht, wird erst bei Bedarf nachgeladen
-  - Ortssuche: **GeoNames cities15000** (~25.000 Orte > 15.000 Einwohner, CC-BY 4.0, mit deutschen Namen), beim Build zu kompaktem JSON aufbereitet und in die App eingebaut → Suche offline, keine Anfragen an fremde Dienste
+  - Ortssuche: **Natural Earth Populated Places** (7.322 Orte mit deutschen Namen, gemeinfrei) als Offline-Liste, dazu Online-Suche über **Photon** (OpenStreetMap, nur der Suchtext wird gesendet). GeoNames war beim Aufbereiten nicht erreichbar.
   - Land/Region zu einem Punkt: Punkt-in-Polygon gegen Admin-0/Admin-1 (z. B. `@turf/boolean-point-in-polygon`)
 - Speicher: **ein JSON-Zustand in `localStorage`** (Muster `store.ts` aus der Japanisch-App) plus `navigator.storage.persist()`. Begründung: kleine Datenmenge, keine Bilder, und der Sync arbeitet sowieso mit dem ganzen Dokument. Falls später Fotos kommen → Umstieg auf Dexie.
 
@@ -309,7 +309,7 @@ docs/
 | 1 | Gerüst (React/Vite/PWA/Deploy), Datenmodell, lokaler Speicher, Geodaten-Skript, **Länderkarte mit Globus**, Schnell-Eintrag, Reisen-Liste, Sync-Datei teilen/einlesen, Import der alten Liste | Die R-Karte ist ersetzt, beide Handys haben dieselben Daten (per Datei) |
 | 2 | **GitHub-Sync** über `Weltreise_privat`, Einstellungen (Ich bin …, Token, Status) | automatischer Abgleich |
 | 3 | **Reisepläne**: Datenmodell, `PLAN-FORMAT.md`, Plan-Import mit Vorschau, Übersicht, Tagesplan, Heute-Ansicht, offene Punkte, Kosten, Countdown. Karibik-Plan als erster echter Import | Karibik-Plan auf beiden Handys, **vor Abreise am 05.02.2027** |
-| 4 | **Reiseverlauf**: Stationen, Ortssuche, Tippen auf Karte, Verkehrsmittel, Routen, Orte- und Regionen-Ansicht | detaillierte Karte |
+| 4 | **Reiseverlauf** ✓ (vorgezogen in 0.2.0: Stationen, Ortssuche, Tippen auf Karte, Verkehrsmittel, Routenkarte pro Reise). Offen: Orte- und Regionen-Ansicht auf der Weltkarte | detaillierte Karte |
 | 5 | Statistik, Zeitregler, Jahresrückblick, „Heute vor X Jahren“ | |
 | 6 | Wunschliste mit Match, Packliste, Budget | |
 | 7 | Tagebuch, Lieblingsorte | |
