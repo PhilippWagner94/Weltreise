@@ -150,7 +150,6 @@ export interface HeuteInfo {
   /** nächster Programmpunkt ab der aktuellen Uhrzeit */
   naechster?: Programmpunkt;
   morgen?: PlanTag;
-  offen: number;
 }
 
 /** Findet den heutigen Plantag einer geplanten oder laufenden Reise. */
@@ -163,7 +162,8 @@ export function heute(reisen: Reise[], jetzt = new Date()): HeuteInfo | undefine
     if (i < 0) continue;
     const t = r.plan.tage[i];
     const naechster = t.ablauf.find((p) => (p.bis ?? p.von ?? '99:99') >= zeit);
-    return { reise: r, tag: t, naechster, morgen: r.plan.tage[i + 1], offen: sichtbar(t.checkliste).filter((c) => !c.erledigt).length };
+    // offene Punkte des Tages kommen aus der Notizen-App (siehe lib/notizen.ts)
+    return { reise: r, tag: t, naechster, morgen: r.plan.tage[i + 1] };
   }
   return undefined;
 }

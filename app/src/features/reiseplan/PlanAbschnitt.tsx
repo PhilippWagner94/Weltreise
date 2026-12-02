@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { ChipAuswahl, Empty, List, Row, Section } from '../../components/ui';
 import type { Reise } from '../../core/typen';
-import { kosten, offeneBuchungen, offenePunkte, sichtbar, tagLabel, zeitfensterText } from '../../lib/reiseplan';
+import { kosten, offeneBuchungen, tagLabel, zeitfensterText } from '../../lib/reiseplan';
+import { notizenListeLink, notizenReiseLink, offenInNotizen, type NotizenStand } from '../../lib/notizen';
+import { NotizenKnopf } from './NotizenKnopf';
+import { useNotizen } from './useNotizen';
 import { ART_ICON, BuchungChip, euro, Text } from './anzeige';
-import { HakenListe } from './Haken';
 
 type Ansicht = 'tage' | 'offen' | 'kosten' | 'infos';
 
 /** Der Ablaufplan einer Reise: Tage, offene Punkte, Kosten, Infos. */
 export function PlanAbschnitt({ reise }: { reise: Reise }) {
   const plan = reise.plan!;
-  const offen = offenePunkte(reise);
+  const offen = offeneBuchungen(reise);
+  const notizen = useNotizen();
   const [ansicht, setAnsicht] = useState<Ansicht>('tage');
 
   return (
@@ -27,10 +30,10 @@ export function PlanAbschnitt({ reise }: { reise: Reise }) {
         ]}
       />
       <div style={{ marginTop: 10 }}>
-        {ansicht === 'tage' ? <Tage reise={reise} /> : null}
-        {ansicht === 'offen' ? <Offen reise={reise} /> : null}
+        {ansicht === 'tage' ? <Tage reise={reise} notizen={notizen} /> : null}
+        {ansicht === 'offen' ? <Offen reise={reise} notizen={notizen} /> : null}
         {ansicht === 'kosten' ? <Kosten reise={reise} /> : null}
-        {ansicht === 'infos' ? <Infos reise={reise} /> : null}
+        {ansicht === 'infos' ? <Infos reise={reise} notizen={notizen} /> : null}
       </div>
       {plan.quelle ? (
         <p className="muted small fussnote">
@@ -49,12 +52,13 @@ export function PlanAbschnitt({ reise }: { reise: Reise }) {
   );
 }
 
-function Tage({ reise }: { reise: Reise }) {
+function Tage({ reise, notizen }: { reise: Reise; notizen: NotizenStand | null }) {
   return (
     <List>
       {reise.plan!.tage.map((t) => {
         const kurz = t.art === 'seetag' ? 'Seetag' : [t.ort?.name, zeitfensterText(t)].filter(Boolean).join(' · ');
-        const offen = sichtbar(t.checkliste).filter((c) => !c.erledigt).length;
+        // offene Punkte stehen jetzt in Notizen; ohne deren Speicher (iPhone) keine Zahl
+        const offen = offenInNotizen(notizen, reise.id, t.id);
         return (
           <Row
             key={t.id}
@@ -79,14 +83,12 @@ function Tage({ reise }: { reise: Reise }) {
   );
 }
 
-function Offen({ reise }: { reise: Reise }) {
-  const punkte = offenePunkte(reise);
+/** Offen: nur noch Buchungen, die nicht fest sind. Checklisten liegen in Notizen. */
+function Offen({ reise, notizen }: { reise: Reise; notizen: NotizenStand | null }) {
   const buchungen = offeneBuchungen(reise);
-  const gruppen = new Map<string, typeof punkte>();
-  for (const p of punkte) gruppen.set(p.wo, [...(gruppen.get(p.wo) ?? []), p]);
-  if (!punkte.length && !buchungen.length) return <Empty>Alles erledigt. 🎉</Empty>;
   return (
     <>
+      <NotizenKnopf href={notizenReiseLink(reise)} label="☑️ Checklisten in Notizen" offen={offenInNotizen(notizen, reise.id)} />
       {buchungen.length ? (
         <>
           <h3 className="unter">Buchungen noch nicht fest</h3>
@@ -95,19 +97,20 @@ function Offen({ reise }: { reise: Reise }) {
               <Row
                 key={t.id}
                 title={`${tagLabel(t.datum)} ${t.ort?.name ?? ''}`}
-                sub={<span className="tag-sub">{t.titel}<BuchungChip tag={t} /></span>}
+                sub={
+                  <span className="tag-sub">
+                    {t.titel}
+                    <BuchungChip tag={t} />
+                  </span>
+                }
                 to={`/reise/${reise.id}/tag/${t.id}`}
               />
             ))}
           </List>
         </>
-      ) : null}
-      {[...gruppen].map(([wo, liste]) => (
-        <div key={wo}>
-          <h3 className="unter">{wo}</h3>
-          <HakenListe reiseId={reise.id} bereich={liste[0].bereich} items={liste.map((p) => p.item)} bearbeitbar={false} />
-        </div>
-      ))}
+      ) : (
+        <Empty>Alle Buchungen sind fest. 🎉</Empty>
+      )}
     </>
   );
 }
@@ -147,16 +150,17 @@ function Kosten({ reise }: { reise: Reise }) {
   );
 }
 
-function Infos({ reise }: { reise: Reise }) {
+function Infos({ reise, notizen }: { reise: Reise; notizen: NotizenStand | null }) {
   const plan = reise.plan!;
   const backups = plan.tage.filter((t) => t.backup);
   return (
     <>
       {plan.hinweis ? <Text text={plan.hinweis} /> : null}
-      <h3 className="unter">Vorbereitung</h3>
-      <HakenListe reiseId={reise.id} bereich={{ art: 'vorbereitung' }} items={plan.vorbereitung ?? []} />
-      <h3 className="unter">Packliste</h3>
-      <HakenListe reiseId={reise.id} bereich={{ art: 'packliste' }} items={reise.packliste} />
+      <h3 className="unter">Vorbereitung und Packliste</h3>
+      <div className="notizen-knoepfe">
+        <NotizenKnopf href={notizenListeLink(reise, 'vorbereitung')} label="📋 Vorbereitung in Notizen" offen={offenInNotizen(notizen, reise.id, 'vorbereitung')} />
+        <NotizenKnopf href={notizenListeLink(reise, 'packliste')} label="🧳 Packliste in Notizen" offen={offenInNotizen(notizen, reise.id, 'packliste')} />
+      </div>
       {plan.infos?.length ? (
         <>
           <h3 className="unter">Gut zu wissen</h3>

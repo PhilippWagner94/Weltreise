@@ -5,13 +5,16 @@ import { landName } from '../../data/laender';
 import { inEuro, punktZeit, tagLabel, zeitfensterText } from '../../lib/reiseplan';
 import { useDaten } from '../../store/store';
 import { ART_ICON, betragText, BUCHUNG, BuchungChip, euro, Text } from './anzeige';
-import { HakenListe } from './Haken';
+import { notizenTagLink, offenInNotizen } from '../../lib/notizen';
+import { NotizenKnopf } from './NotizenKnopf';
+import { useNotizen } from './useNotizen';
 
 /** Tagesplan: Beschreibung, Ablauf, Checkliste, Buchung, Kosten, Backup. */
 export default function TagPage() {
   const { id, tagId } = useParams();
   const nav = useNavigate();
   const daten = useDaten();
+  const notizen = useNotizen();
   const reise = useMemo(() => daten.reisen.find((r) => r.id === id && !r.geloescht), [daten, id]);
   const tage = reise?.plan?.tage ?? [];
   const i = tage.findIndex((t) => t.id === tagId);
@@ -83,8 +86,9 @@ export default function TagPage() {
         </>
       ) : null}
 
-      <Section title="Woran wir denken sollten" />
-      <HakenListe reiseId={reise.id} bereich={{ art: 'tag', tagId: t.id }} items={t.checkliste} />
+      <div style={{ marginTop: 14 }}>
+        <NotizenKnopf href={notizenTagLink(reise, t)} label="☑️ Checkliste in Notizen" offen={offenInNotizen(notizen, reise.id, t.id)} />
+      </div>
 
       {t.kosten ? (
         <>

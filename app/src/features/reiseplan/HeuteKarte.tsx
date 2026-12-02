@@ -3,11 +3,14 @@ import { Link } from 'react-router-dom';
 import { heute, naechsteMitPlan, punktZeit, zeitfensterText } from '../../lib/reiseplan';
 import { sichtbareReisen, useDaten } from '../../store/store';
 import { heuteVor } from '../../lib/rueckblick';
+import { offenInNotizen } from '../../lib/notizen';
+import { useNotizen } from './useNotizen';
 import { ART_ICON } from './anzeige';
 
 /** Auf der Karte: während einer Reise der heutige Tag, sonst der Countdown zur nächsten Reise mit Plan. */
 export function HeuteKarte() {
   const daten = useDaten();
+  const notizen = useNotizen();
   const [jetzt, setJetzt] = useState(() => new Date());
   useEffect(() => {
     const t = setInterval(() => setJetzt(new Date()), 60_000);
@@ -31,7 +34,11 @@ export function HeuteKarte() {
         ) : t.titel && t.art !== 'seetag' ? (
           <span className="small">{t.titel}</span>
         ) : null}
-        {h.offen ? <span className="small heute-offen">{h.offen} Punkte noch offen</span> : null}
+        {(() => {
+          // aus dem Notizen-Speicher; fehlt er (iPhone), keine Angabe
+          const offen = offenInNotizen(notizen, h.reise.id, t.id);
+          return offen ? <span className="small heute-offen">☑️ {offen === 1 ? '1 Punkt' : `${offen} Punkte`} in Notizen noch offen</span> : null;
+        })()}
       </Link>
     );
   }

@@ -12,6 +12,19 @@ Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Ka
 
 ## Versionen
 
+### 0.8.0 (02.12.2026) – Checklisten wandern in die Notizen-App
+Aufteilung ab jetzt: **Weltreise** zeigt den Ablauf (Tage, Zeitleiste, Heute, Kosten, Karte), **Notizen** (`PhilippWagner94/Notes`, `/Notes/`) hält alle Checklisten. Grundlage: `Notes/docs/VERBINDUNG-WELTREISE.md`.
+- Tagesplan: statt „Woran wir denken sollten“ der Knopf **☑️ Checkliste in Notizen** → `/Notes/#/weltreise/<reiseId>/<tagId>?reise=…&titel=<Datum Ort>` (+ `kreuzfahrt=1` bei Kreuzfahrten), mit Zahl offener Punkte, wenn der Notizen-Speicher lesbar ist.
+- Reise › Infos: Vorbereitung und Packliste nur noch als Knöpfe → `/Notes/#/weltreise/<reiseId>/vorbereitung` bzw. `/packliste`.
+- „Offen“: nur noch Buchungen (angefragt/offen), oben **☑️ Checklisten in Notizen** → `/Notes/#/weltreise/<reiseId>?reise=…`. Tage-Liste zeigt „n offen“ nur noch aus Notizen.
+- Heute-Karte: offene Punkte des Tages aus Notizen, sonst keine Angabe.
+- Wünsche: bei ❤️ Match **In Notizen planen** → `/Notes/#/neu?vorlage=reise&titel=<Ziel>&wunsch=<id>`.
+- Kreuzfahrt erkannt an ≥ 2 Schiffsabschnitten oder einem Seetag.
+- Notizen-Speicher wird **nur gelesen** (`localStorage['notizen:daten:v1']`), neu beim Zurückwechseln (focus/visibilitychange/storage). Auf Android teilen sich beide Apps den Speicher, auf dem iPhone nicht (dann keine Zahlen).
+- Checklisten-Daten (`checkliste`, `vorbereitung`, `packliste`) bleiben gespeichert und im Abgleich, werden aber nicht mehr angezeigt; `Haken.tsx` entfernt. `PLAN-FORMAT.md`: neue Plan-Dateien brauchen diese Listen nicht mehr.
+- Logik in `lib/notizen.ts` (Links, Kreuzfahrt, Lesen, Zählen) mit 7 Tests; 86 Tests gesamt.
+
+
 ### 0.7.1 (02.12.2026) – Gemeinsames Daten-Repo
 - Privates Repo umbenannt: `Weltreise_privat` → **`Apps_privat`** (soll künftig Backups, Speicherstände und Abgleich aller Apps aufnehmen).
 - Datei liegt jetzt unter `weltreise/reisen.json`. Gibt es sie noch nicht, liest die App einmalig die alte `reisen.json` im Hauptordner und legt beim nächsten Abgleich die neue Datei an. Die alte Datei kann danach gelöscht werden.

@@ -91,7 +91,6 @@ describe('Reiseplan', () => {
     expect(h?.tag.id).toBe('t1');
     expect(h?.naechster?.id).toBe('a2'); // läuft noch bis 11:30
     expect(h?.morgen?.id).toBe('t2');
-    expect(h?.offen).toBe(1);
     expect(heute([karibik()], new Date(2027, 1, 8, 16, 0))?.naechster).toBeUndefined();
     expect(heute([karibik()], new Date(2027, 2, 1))).toBeUndefined();
   });

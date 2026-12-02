@@ -5,7 +5,8 @@ import { NAME, type Interesse, type Ort, type Person, type Reise, type Wunsch } 
 import { landName, sucheLaender } from '../../data/laender';
 import { laenderInfos, type LandInfo } from '../../lib/kategorien';
 import { ladeOrte, sucheOffline, sucheOnline, type OrtRoh, type OrtTreffer } from '../../lib/orte';
-import { anderePerson, gibtEsSchon, gruppiere, INTERESSE } from '../../lib/wuensche';
+import { anderePerson, gibtEsSchon, gruppiere, INTERESSE, istMatch } from '../../lib/wuensche';
+import { notizenMatchLink } from '../../lib/notizen';
 import {
   neueId,
   reiseSpeichern,
@@ -226,6 +227,12 @@ function WunschDetail({ w, ich, onReise, onLoeschen }: { w: Wunsch; ich: Person;
         <Button kind="secondary" block onClick={() => wunschAendern(w.id, { notiz: notiz.trim() || undefined })}>
           Notiz speichern
         </Button>
+      ) : null}
+      {istMatch(w) ? (
+        <a className="notizen-knopf" href={notizenMatchLink(w)} style={{ marginTop: 12 }}>
+          <span>❤️ In Notizen planen</span>
+          <span className="notizen-pfeil">›</span>
+        </a>
       ) : null}
       <div className="btn-row" style={{ marginTop: 12 }}>
         <Button block onClick={onReise}>

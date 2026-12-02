@@ -4,6 +4,14 @@ Dieselbe Datei dient drei Zwecken: Abgleich per Datei (z. B. WhatsApp), Import d
 
 Die Typen stehen in `app/src/core/typen.ts`, das Einlesen in `app/src/lib/datei.ts`.
 
+## Checklisten liegen seit 0.8.0 in der Notizen-App
+
+Weltreise zeigt den Ablauf (Tage, Zeitleiste, Heute, Kosten, Karte). **Alle Abhak-Listen** – „Woran wir denken sollten“ pro Tag, Vorbereitung, Packliste – hält die Notizen-App (Repo `PhilippWagner94/Notes`, App unter `/Notes/`). Weltreise verlinkt nur noch dorthin, siehe `Notes/docs/VERBINDUNG-WELTREISE.md`.
+
+- **Neue Plan-Dateien brauchen `checkliste`, `plan.vorbereitung` und `packliste` nicht mehr** (leer lassen oder weglassen). Die Checklisten kommen als eigene Datei `*.notizen.json` in die Notizen-App, Format in `Notes/docs/IMPORT-FORMAT.md`.
+- Vorhandene Listen in alten Dateien bzw. auf den Geräten bleiben gespeichert und werden weiter abgeglichen, nur nicht mehr angezeigt.
+- Die Verknüpfung hängt an den IDs: Reise `<kurzname><jahr>` (z. B. `karibik27`), Tage `<reise>-MMTT` (z. B. `karibik27-0208`), feste Listen `vorbereitung` und `packliste`. **Diese IDs nie ändern**, sonst findet Notizen seine Listen nicht mehr.
+
 ## Anleitung für Claude: Reiseplan als Datei erzeugen
 
 1. Eine Reise pro geplanter Reise, `status: "geplant"`, `personen: ["franzi", "philipp"]`, weitere Personen in `mitreisende`.
@@ -11,7 +19,7 @@ Die Typen stehen in `app/src/core/typen.ts`, das Einlesen in `app/src/lib/datei.
    - Reise: Kurzname + Jahr, z. B. `karibik27`
    - Station: `karibik27-s-ochorios`
    - Tag: `karibik27-0208` (Datum MMTT)
-   - Checklisten-Punkt: `karibik27-0208-c1`, `-c2` … (Reihenfolge stabil halten, neue Punkte hinten anhängen)
+   - Checklisten-Punkt: `karibik27-0208-c1`, `-c2` … (nur noch für alte Dateien; neue Checklisten gehören in `*.notizen.json`)
    - Programmpunkt: `karibik27-0208-a1` …
 3. `geaendert` = aktueller Zeitpunkt (ISO), `geaendertVon` = `"philipp"`. Bei einer neuen Fassung neuer Zeitpunkt, sonst wird sie nicht übernommen.
 4. Länder als ISO 3166-1 alpha-3 (`JAM`, `MEX`, `BLZ`, `CYM`, `VGB`, `ATG`, `DOM`, `DEU`). Liste: `app/src/data/laender.json`. Koordinaten der Orte (Häfen, Städte) mit 3–4 Nachkommastellen angeben.
@@ -24,10 +32,9 @@ Die Typen stehen in `app/src/core/typen.ts`, das Einlesen in `app/src/lib/datei.
     - `plan.personenAnzahl` (z. B. 4) für die Kosten „zu viert“
     - `plan.kostenHinweis`: Satz zur Kostenschätzung
     - `plan.infos`: `[{ "titel": "Geld", "text": "…" }]` für „Gut zu wissen“
-    - `plan.vorbereitung`: abhakbare Aufgaben vor der Reise, IDs `<reise>-v01` …
-    - `reise.packliste`: abhakbare Packliste, IDs `<reise>-p01` …
+    - `plan.vorbereitung` und `reise.packliste`: **nicht mehr nötig** (seit 0.8.0 in Notizen)
     - pro Tag `kosten` (Schätzung **pro Person**, `von`/`bis`, `text` z. B. „zu viert 560–590 USD“) und `backup` (`titel`, `text`, `kosten`)
-    - Buchungsstatus in `buchung.status`: `gebucht`, `angefragt`, `offen`, `keine`; Anbieter-Schritte als Checklisten-Punkte („Anbieter angefragt“, „Ausflug bestätigt“), erledigte mit `"erledigt": true`
+    - Buchungsstatus in `buchung.status`: `gebucht`, `angefragt`, `offen`, `keine`; Anbieter-Schritte („Anbieter angefragt“, „Ausflug bestätigt“) gehören seit 0.8.0 in die Tages-Checkliste in Notizen
     - Programmpunkte nur für zwei: `"nurZuZweit": true` (erscheint mit ❤️)
 11. Dateiname: `<kurzname>.weltreise.json`. **Nicht ins öffentliche Repo legen**, nur im Chat ausliefern.
 12. Vorlage: Der Karibik-Plan wurde mit einem kleinen Python-Skript erzeugt (Stationen, Tage, Infos als Listen). Bei einer neuen Fassung dieselben IDs verwenden und `geaendert` auf jetzt setzen.

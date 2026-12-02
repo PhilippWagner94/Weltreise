@@ -1,6 +1,6 @@
 # Weltreise – Konzept
 
-Stand: 01.12.2026 · Status: Version 0.7.0 – alle Phasen 1–7 umgesetzt, siehe PROJEKT-BACKUP.md
+Stand: 01.12.2026 · Status: Version 0.8.0 – alle Phasen 1–7 umgesetzt; Checklisten liegen seit 0.8.0 in der Notizen-App (siehe PROJEKT-BACKUP.md)
 
 Eine kleine App für Franzi und Philipp: alle Reisen (allein, zusammen, geplant) auf einer detaillierten Weltkarte, gemeinsam gepflegt und zwischen beiden Handys synchronisiert. Nachfolger des R/Quarto-Skripts `Weltreise.qmd` (Leaflet-Karte mit vier Ebenen).
 
@@ -229,6 +229,8 @@ Eine Schnell-Reise lässt sich später zu einer ausführlichen ausbauen.
 `Länder.xlsx` (Spalten Land, Franzi, Philipp, Gemeinsam, Geplant) wird **nicht** ins Repo gelegt. Philipp schickt sie im Chat, ein Skript wandelt sie in eine Sync-Datei (deutsche Ländernamen → ISO-Codes, je Zeile eine Schnell-Reise), die per „Datei einlesen“ übernommen wird.
 
 ## 7. Reisepläne (Ablaufplan)
+
+> Seit 0.8.0 liegen alle Checklisten (Tag, Vorbereitung, Packliste) in der Notizen-App; Weltreise verlinkt nur. Die Abschnitte zu Checklisten unten beschreiben den Stand bis 0.7.
 
 Vorbild: das Claude-Dokument „Karibik-Kreuzfahrt AIDAdiva Feb 2027 – Ausflugsplan“. Es besteht aus einer Übersichtstabelle (Datum, Hafen, Aufenthalt, Tour, Kurzbeschreibung), Tagesplänen (Beschreibung, grober Ablauf mit Uhrzeiten, „Woran wir denken sollten“) und einer Kostenschätzung. Genau diese Teile bildet `Reiseplan` ab.
 

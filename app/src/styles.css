@@ -1431,3 +1431,34 @@ button.link.rot {
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
+
+/* Verbindung zur Notizen-App */
+.notizen-knopf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--primary);
+  border-radius: 12px;
+  padding: 12px 12px;
+  min-height: 48px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+.notizen-knopf > span:first-child {
+  flex: 1;
+}
+.notizen-pfeil {
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+}
+.notizen-knoepfe {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
