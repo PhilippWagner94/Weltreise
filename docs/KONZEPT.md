@@ -13,9 +13,9 @@ Eine kleine App für Franzi und Philipp: alle Reisen (allein, zusammen, geplant)
 | Nutzer | genau zwei: Franzi und Philipp |
 | Geräte | Franzi: iPhone (Safari), Philipp: Android (Chrome). Beides als PWA („Zum Home-Bildschirm“) |
 | Code | öffentliches Repo `Weltreise`, GitHub Pages über GitHub Actions |
-| Daten | **niemals** im öffentlichen Repo. Nur lokal auf dem Gerät und im privaten Repo `Weltreise_privat` |
-| Sync | automatisch über `Weltreise_privat` (GitHub-API), zusätzlich Datei-Austausch (z. B. per WhatsApp) |
-| Zugang | ein gemeinsamer fine-grained Token, der nur auf `Weltreise_privat` → Contents (Lesen/Schreiben) darf. Franzi braucht kein GitHub-Konto |
+| Daten | **niemals** im öffentlichen Repo. Nur lokal auf dem Gerät und im privaten Repo `Apps_privat` (gemeinsam für alle Apps, Datei `weltreise/reisen.json`) |
+| Sync | automatisch über `Apps_privat` (GitHub-API), zusätzlich Datei-Austausch (z. B. per WhatsApp) |
+| Zugang | ein gemeinsamer fine-grained Token, der nur auf `Apps_privat` → Contents (Lesen/Schreiben) darf. Franzi braucht kein GitHub-Konto |
 | Reisepläne | ausführliche Ablaufpläne (Tag für Tag: was, wann, wo, wie) sind Teil einer Reise und unterwegs offline einsehbar. Erstellt werden sie meist mit Claude und per Datei importiert (siehe Abschnitt 7) |
 | Fotos | nicht in Phase 1–7, evtl. später |
 | Teilen mit Dritten | nicht geplant (kein Nur-Lese-Link, kein Poster-Export) |
@@ -158,7 +158,7 @@ Die Kategorie-Logik ist eine reine Funktion in `lib/kategorien.ts` mit Tests.
 
 ### Speicherorte
 1. **Lokal** (`localStorage`) – Quelle für die Oberfläche, funktioniert offline
-2. **`Weltreise_privat/reisen.json`** – gemeinsamer Stand
+2. **`Apps_privat/weltreise/reisen.json`** – gemeinsamer Stand (bis 0.7.0: `Weltreise_privat/reisen.json`)
 3. **Sync-Datei** – derselbe JSON-Inhalt, z. B. per WhatsApp verschickt
 
 ### Zusammenführen (`lib/merge.ts`, reine Funktion mit Tests)
@@ -167,7 +167,7 @@ Die Kategorie-Logik ist eine reine Funktion in `lib/kategorien.ts` mit Tests.
 - Reise wird als Ganzes verglichen (inkl. Stationen). Das reicht bei zwei Personen. Gleichzeitiges Bearbeiten derselben Reise auf beiden Handys → die spätere Änderung gewinnt, die App zeigt einen Hinweis.
 
 ### Ablauf GitHub-Sync (`lib/githubSync.ts`)
-1. `GET /repos/PhilippWagner94/Weltreise_privat/contents/reisen.json` → Inhalt + `sha`
+1. `GET /repos/PhilippWagner94/Apps_privat/contents/weltreise/reisen.json` → Inhalt + `sha`
 2. mit lokalem Stand zusammenführen
 3. falls sich etwas geändert hat: `PUT` mit neuem Inhalt und altem `sha`
 4. bei Konflikt (409/422, der andere war schneller): einmal ab Schritt 1 wiederholen
@@ -307,7 +307,7 @@ docs/
 | Phase | Inhalt | Ergebnis |
 |---|---|---|
 | 1 | Gerüst (React/Vite/PWA/Deploy), Datenmodell, lokaler Speicher, Geodaten-Skript, **Länderkarte mit Globus**, Schnell-Eintrag, Reisen-Liste, Sync-Datei teilen/einlesen, Import der alten Liste | Die R-Karte ist ersetzt, beide Handys haben dieselben Daten (per Datei) |
-| 2 | **GitHub-Sync** über `Weltreise_privat`, Einstellungen (Ich bin …, Token, Status) | automatischer Abgleich |
+| 2 | **GitHub-Sync** über `Apps_privat`, Einstellungen (Ich bin …, Token, Status) | automatischer Abgleich |
 | 3 | **Reisepläne**: Datenmodell, `PLAN-FORMAT.md`, Plan-Import mit Vorschau, Übersicht, Tagesplan, Heute-Ansicht, offene Punkte, Kosten, Countdown. Karibik-Plan als erster echter Import | Karibik-Plan auf beiden Handys, **vor Abreise am 05.02.2027** |
 | 4 | **Reiseverlauf** ✓ (vorgezogen in 0.2.0: Stationen, Ortssuche, Tippen auf Karte, Verkehrsmittel, Routenkarte pro Reise). Offen: Orte- und Regionen-Ansicht auf der Weltkarte | detaillierte Karte |
 | 5 | Statistik, Zeitregler, Jahresrückblick, „Heute vor X Jahren“ | |

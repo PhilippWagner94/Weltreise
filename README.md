@@ -4,7 +4,7 @@ Unsere gemeinsame Reisekarte: alle Reisen von Franzi und Philipp (allein, zusamm
 
 **App:** https://philippwagner94.github.io/Weltreise/ → im Browser öffnen und „Zum Home-Bildschirm“ hinzufügen (iPhone: Safari → Teilen; Android: Chrome → Menü → App installieren).
 
-**Wichtig:** Dieses Repo ist öffentlich und enthält nur den App-Code. Reisedaten gehören nie hierher. Sie liegen auf den Geräten und im privaten Repo `Weltreise_privat`.
+**Wichtig:** Dieses Repo ist öffentlich und enthält nur den App-Code. Reisedaten gehören nie hierher. Sie liegen auf den Geräten und im privaten Repo `Apps_privat` (Ordner `weltreise/`).
 
 ## Dokumentation
 - [Konzept](docs/KONZEPT.md): Datenmodell, Abgleich, Karte, Phasen

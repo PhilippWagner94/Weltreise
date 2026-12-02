@@ -5,7 +5,14 @@ import { grabsteineAufraeumen, zusammenfuehren } from './merge';
 
 // Abgleich über eine JSON-Datei im privaten Repo (siehe docs/KONZEPT.md Abschnitt 4).
 
-export const REPO = { owner: 'PhilippWagner94', name: 'Weltreise_privat', pfad: 'reisen.json' };
+// Gemeinsames privates Repo für die Daten aller Apps. Jede App hat dort ihren eigenen Ordner bzw. eindeutigen Dateinamen.
+export const REPO = {
+  owner: 'PhilippWagner94',
+  name: 'Apps_privat',
+  pfad: 'weltreise/reisen.json',
+  /** frühere Ablageorte: werden einmalig gelesen, wenn es die neue Datei noch nicht gibt */
+  altePfade: ['reisen.json'],
+};
 const API = 'https://api.github.com';
 
 export class SyncFehler extends Error {
@@ -62,16 +69,10 @@ export interface FernStand {
   sha?: string;
 }
 
-/** Liest reisen.json aus dem privaten Repo. Fehlt die Datei, ist der Stand leer. */
-export async function lesen(token: string, f: Fetch = fetch): Promise<FernStand> {
-  const url = `${API}/repos/${REPO.owner}/${REPO.name}/contents/${REPO.pfad}`;
-  const r = await anfrage(f, url, { headers: kopf(token) });
-  if (r.status === 404) {
-    // Datei fehlt oder Repo fehlt: Repo prüfen, damit die Fehlermeldung stimmt
-    const repo = await anfrage(f, `${API}/repos/${REPO.owner}/${REPO.name}`, { headers: kopf(token) });
-    if (!repo.ok) throw fehlerAus(repo, 'Lesen');
-    return { zustand: { reisen: [], wuensche: [] } };
-  }
+/** Liest eine Datei; null, wenn es sie nicht gibt. */
+async function lesePfad(token: string, pfad: string, f: Fetch): Promise<FernStand | null> {
+  const r = await anfrage(f, `${API}/repos/${REPO.owner}/${REPO.name}/contents/${pfad}`, { headers: kopf(token) });
+  if (r.status === 404) return null;
   if (!r.ok) throw fehlerAus(r, 'Lesen');
   const j = (await r.json()) as { sha: string; content?: string; encoding?: string };
   let text: string;
@@ -86,8 +87,25 @@ export async function lesen(token: string, f: Fetch = fetch): Promise<FernStand>
   try {
     return { zustand: leseDatei(text), sha: j.sha };
   } catch (e) {
-    throw new SyncFehler(`reisen.json im privaten Repo ist beschädigt: ${(e as Error).message}`, 'datei');
+    throw new SyncFehler(`${pfad} im privaten Repo ist beschädigt: ${(e as Error).message}`, 'datei');
   }
+}
+
+/**
+ * Liest den gemeinsamen Stand. Fehlt die Datei, wird einmalig ein früherer Ablageort gelesen (Umzug);
+ * die Datei am neuen Ort entsteht dann beim nächsten Schreiben. Fehlt beides, ist der Stand leer.
+ */
+export async function lesen(token: string, f: Fetch = fetch): Promise<FernStand> {
+  const aktuell = await lesePfad(token, REPO.pfad, f);
+  if (aktuell) return aktuell;
+  // Repo prüfen, damit bei falschem Namen oder Token die Fehlermeldung stimmt
+  const repo = await anfrage(f, `${API}/repos/${REPO.owner}/${REPO.name}`, { headers: kopf(token) });
+  if (!repo.ok) throw fehlerAus(repo, 'Lesen');
+  for (const alt of REPO.altePfade) {
+    const frueher = await lesePfad(token, alt, f);
+    if (frueher) return { zustand: frueher.zustand };
+  }
+  return { zustand: { reisen: [], wuensche: [] } };
 }
 
 /** Schreibt den Stand. Wirft SyncFehler('konflikt'), wenn der andere schneller war. */

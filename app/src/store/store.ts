@@ -12,7 +12,7 @@ const KEY_EINST = 'weltreise:einstellungen:v1';
 
 export interface Einstellungen {
   ich?: Person;
-  /** GitHub-Token für Weltreise_privat; bleibt nur auf diesem Gerät */
+  /** GitHub-Token für das private Daten-Repo (Apps_privat); bleibt nur auf diesem Gerät */
   token?: string;
   /** Ablaufdatum des Tokens (ISO-Datum), von GitHub gemeldet oder selbst eingetragen */
   tokenAblauf?: string;

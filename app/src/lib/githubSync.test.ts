@@ -16,7 +16,7 @@ function fakeGithub(start?: Zustand, opt: { konflikte?: number; repoFehlt?: bool
     const u = String(url);
     if (opt.status) return new Response('{}', { status: opt.status });
     if (opt.repoFehlt) return new Response('{}', { status: 404 });
-    if (u.endsWith('/repos/PhilippWagner94/Weltreise_privat')) {
+    if (u.endsWith('/repos/PhilippWagner94/Apps_privat')) {
       return new Response(JSON.stringify({ private: true, permissions: { push: true } }), { status: 200 });
     }
     if (init?.method === 'PUT') {
@@ -50,7 +50,7 @@ describe('Base64', () => {
 });
 
 describe('abgleichen', () => {
-  it('legt reisen.json beim ersten Mal an', async () => {
+  it('legt weltreise/reisen.json beim ersten Mal an', async () => {
     const gh = fakeGithub();
     const lokal = { reisen: [reise({ id: 'a' })], wuensche: [] };
     const e = await abgleichen('t', lokal, 'philipp', JETZT, gh.f);
@@ -109,5 +109,34 @@ describe('testeVerbindung', () => {
 describe('commitNachricht', () => {
   it('fasst zusammen', () => {
     expect(commitNachricht('franzi', { neu: 2, geaendert: 1, geloescht: 0 })).toBe('Sync von Franzi: 2 neu, 1 geändert');
+  });
+});
+
+
+describe('Umzug aus der alten Ablage', () => {
+  it('liest einmalig reisen.json im Hauptordner und schreibt nach weltreise/reisen.json', async () => {
+    const alt = JSON.stringify(alsDatei({ reisen: [reise({ id: 'alt' })], wuensche: [] }, 'franzi'));
+    const dateien = new Map<string, { text: string; sha: string }>([['reisen.json', { text: alt, sha: 'altsha' }]]);
+    const puts: { pfad: string; sha?: string }[] = [];
+    const f = (async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+      if (u.endsWith('/repos/PhilippWagner94/Apps_privat')) return json(200, { private: true, permissions: { push: true } });
+      const pfad = u.split('/contents/')[1];
+      if (init?.method === 'PUT') {
+        const b = JSON.parse(String(init.body));
+        puts.push({ pfad, sha: b.sha });
+        dateien.set(pfad, { text: ausBase64(b.content), sha: 'neu' });
+        return json(201, {});
+      }
+      const d = dateien.get(pfad);
+      return d ? json(200, { sha: d.sha, content: zuBase64(d.text), encoding: 'base64' }) : json(404, {});
+    }) as typeof fetch;
+    const e = await abgleichen('t', { reisen: [reise({ id: 'lokal' })], wuensche: [] }, 'philipp', JETZT, f);
+    expect(e.zustand.reisen.map((r) => r.id).sort()).toEqual(['alt', 'lokal']);
+    expect(puts).toEqual([{ pfad: 'weltreise/reisen.json', sha: undefined }]);
+    // danach wird nur noch die neue Datei gelesen
+    const e2 = await abgleichen('t', { reisen: [], wuensche: [] }, 'philipp', JETZT, f);
+    expect(e2.zustand.reisen).toHaveLength(2);
   });
 });

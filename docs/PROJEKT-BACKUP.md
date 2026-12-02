@@ -3,7 +3,7 @@
 Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Karte, Abgleich zwischen beiden Handys, später Reisepläne aus Claude. Konzept: `docs/KONZEPT.md`. Dateiformat: `docs/PLAN-FORMAT.md`. Übergreifende Learnings: Repo `PhilippWagner94/Allgemein`, `app-learnings.md`.
 
 ## Entscheidungen
-- Code öffentlich (`Weltreise`, GitHub Pages), Daten nie im Repo. Abgleich über das private Repo `Weltreise_privat` mit einem gemeinsamen fine-grained Token (nur Contents lesen/schreiben). Token liegt nur auf den Geräten.
+- Code öffentlich (`Weltreise`, GitHub Pages), Daten nie im Repo. Abgleich über das private Repo `Apps_privat` (gemeinsam für alle Apps, Datei `weltreise/reisen.json`) mit einem gemeinsamen fine-grained Token (nur Contents lesen/schreiben). Token liegt nur auf den Geräten. Repo-Name und Pfad stehen in `app/src/lib/githubSync.ts` (`REPO`).
 - Zusätzlich Abgleich per Datei (`*.weltreise.json`, WhatsApp).
 - Reisepläne werden bis zur Abreise im Chat mit Claude bearbeitet und als Datei neu eingelesen. Ab Abreise wird nur noch in der App geändert.
 - Länder werden über ISO-Codes verknüpft (Natural Earth, `src/data/laender.json`), nicht über Namen.
@@ -11,6 +11,13 @@ Kurz: PWA für Franzi (iPhone) und Philipp (Android). Reisen auf einer Globus-Ka
 - Karte: MapLibre GL 5 mit Globus, Grundkarte OpenFreeMap „liberty“ (ohne Schlüssel), deutsche Beschriftungen. Ohne Internet: Ersatzstil nur mit Ländergrenzen. Kacheln werden vom Service Worker zwischengespeichert.
 
 ## Versionen
+
+### 0.7.1 (02.12.2026) – Gemeinsames Daten-Repo
+- Privates Repo umbenannt: `Weltreise_privat` → **`Apps_privat`** (soll künftig Backups, Speicherstände und Abgleich aller Apps aufnehmen).
+- Datei liegt jetzt unter `weltreise/reisen.json`. Gibt es sie noch nicht, liest die App einmalig die alte `reisen.json` im Hauptordner und legt beim nächsten Abgleich die neue Datei an. Die alte Datei kann danach gelöscht werden.
+- Token bleibt gültig, sofern GitHub die Freigabe beim Umbenennen behält; sonst neuen Token nur für `Apps_privat` anlegen.
+- 79 Tests (neu: Umzug aus der alten Ablage)
+
 
 ### 0.7.0 (01.12.2026) – Unterwegs: Ausgaben, Tagebuch, Lieblingsorte
 **Neu**
